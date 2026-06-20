@@ -1,5 +1,7 @@
 # Mephisto
 
+![Mephistopheles](https://upload.wikimedia.org/wikipedia/commons/0/02/Eug%C3%A8ne_Delacroix%2C_Mephistopheles_in_the_Air%2C_1828%2C_NGA_79166.jpg)
+
 A local RAG (Retrieval-Augmented Generation) chatbot built to answer military tactics questions using real doctrine documents. No cloud. No API keys. Everything runs on your machine via Ollama.
 
 ---
