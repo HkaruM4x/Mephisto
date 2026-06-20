@@ -1,0 +1,5 @@
+vector_db.faiss
+vector_db.json
+__pycache__/
+*.pyc
+.env
