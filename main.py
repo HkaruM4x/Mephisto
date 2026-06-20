@@ -64,10 +64,6 @@ def retrieve(query, top_n=5):
 
 def chat(user_query):
     retrieved = retrieve(user_query)
-    print('\nRetrieved knowledge:')
-    for chunk, sim in retrieved:
-        print(f' - (similarity: {sim:.2f}) {chunk[:80]}')
-
     context = '\n'.join([chunk for chunk, _ in retrieved])
 
     response = ollama.chat(
@@ -132,17 +128,17 @@ def index():
             inp.value = ''
 
             with log:
-                ui.html(f'<div class="msg-user">&gt; {query}</div>')
+                ui.html(f'<div class="msg-user">&gt; {query}</div>', sanitize=False)
 
             thinking = None
             with log:
-                thinking = ui.html('<div class="msg-bot">...</div>')
+                thinking = ui.html('<div class="msg-bot">...</div>', sanitize=False)
 
             response = await asyncio.get_running_loop().run_in_executor(None, chat, query)
 
             thinking.delete()
             with log:
-                ui.html(f'<div class="msg-bot">{response}</div>')
+                ui.html(f'<div class="msg-bot">{response}</div>', sanitize=False)
 
             await ui.run_javascript('document.querySelector(".chat-box").scrollTop = 999999')
 
