@@ -3,6 +3,8 @@ import json
 import os
 import faiss
 import numpy as np
+from nicegui import ui
+import asyncio
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
 LANGUAGE_MODEL = 'qwen2.5:3b'
@@ -85,7 +87,7 @@ Doctrine context:
     return response['message']['content']
 
 
-# Main
+# ── DB init ───────────────────────────────────────────────────────────────────
 if os.path.exists(DB_FILE):
     load_db()
 else:
@@ -98,9 +100,56 @@ else:
                 add_chunk_to_database(chunk)
     save_db()
 
-while True:
-    user_input = input('\nAsk me a question: ')
-    if user_input.lower() in ['exit', 'quit']:
-        break
-    response = chat(user_input)
-    print(f'Response:\n{response}')
+
+# ── NiceGUI UI ────────────────────────────────────────────────────────────────
+@ui.page('/')
+def index():
+    ui.add_css('''
+        body, .nicegui-content { background: #000 !important; }
+        .chat-box { font-family: "Courier New", monospace; font-size: 14px; }
+        .msg-user  { color: #00ff00; margin: 6px 0; white-space: pre-wrap; }
+        .msg-bot   { color: #00cc00; margin: 6px 0; white-space: pre-wrap; }
+        .prompt    { color: #00ff00; }
+        .q-field__native, .q-field__control, .q-field__bottom { color: #00ff00 !important; }
+        .q-field__control { background: #000 !important; border: 1px solid #00ff00 !important; border-radius: 4px !important; }
+        .q-field__native::placeholder { color: #006600 !important; }
+    ''')
+
+    with ui.column().classes('w-full h-screen').style('background:#000; padding:16px; box-sizing:border-box;'):
+        ui.label('MILITARY DOCTRINE RAG').style(
+            'color:#00ff00; font-family:"Courier New",monospace; font-size:20px; font-weight:bold; letter-spacing:2px;'
+        )
+        ui.separator().style('border-color:#00ff00; margin:8px 0;')
+
+        log = ui.element('div').classes('chat-box').style(
+            'flex:1; overflow-y:auto; min-height:0; padding:8px 0;'
+        )
+
+        async def send():
+            query = inp.value.strip()
+            if not query:
+                return
+            inp.value = ''
+
+            with log:
+                ui.html(f'<div class="msg-user">&gt; {query}</div>')
+
+            thinking = None
+            with log:
+                thinking = ui.html('<div class="msg-bot">...</div>')
+
+            response = await asyncio.get_event_loop().run_in_executor(None, chat, query)
+
+            thinking.delete()
+            with log:
+                ui.html(f'<div class="msg-bot">{response}</div>')
+
+            await ui.run_javascript('document.querySelector(".chat-box").scrollTop = 999999')
+
+        inp = ui.input(placeholder='Enter query...').style(
+            'width:100%; margin-top:8px;'
+        ).classes('prompt')
+        inp.on('keydown.enter', send)
+
+
+ui.run(title='Military Doctrine RAG', dark=True, reload=False)
