@@ -1,8 +1,10 @@
 import ollama
 import json
 import os
+import re
 import faiss
 import numpy as np
+from collections import Counter
 from nicegui import ui
 import asyncio
 
@@ -16,8 +18,86 @@ DB_FILE = '/Users/hk/Bigproject/vector_db.json'
 FAISS_FILE = '/Users/hk/Bigproject/vector_db.faiss'
 
 
+def is_header(line):
+    """A line is a header if it's short, starts with a capital, and has no trailing punctuation."""
+    line = line.strip()
+    if not line or len(line) > 60:
+        return False
+    if len(line.split()) > 8:
+        return False
+    if not line[0].isupper():
+        return False
+    if line[-1] in '.,:;?!':
+        return False
+    if re.match(r'^TBS-', line):   # learning objective codes, not headers
+        return False
+    return True
+
+
+def smart_chunk(text, filename):
+    """Split a document into chunks, each tagged with source and section."""
+    text = text.lstrip('\ufeff')  # strip BOM (common in Windows-saved .txt files)
+
+    # Find boilerplate: lines that repeat 3+ times are page headers, not content
+    all_lines = [l.strip() for l in text.split('\n') if l.strip()]
+    counts = Counter(all_lines)
+    boilerplate = {line for line, n in counts.items() if n >= 3 and len(line) > 3}
+
+    # Clean line by line
+    cleaned = []
+    for line in text.split('\n'):
+        s = line.strip()
+        if s in boilerplate:               # repeated page header → skip
+            continue
+        if re.match(r'^\d+$', s):          # lone page number → skip
+            continue
+        if re.search(r'\(continued\)$', s, re.IGNORECASE):  # "Ambush Patrols (continued)" → skip
+            continue
+        cleaned.append(line)
+
+    text = '\n'.join(cleaned)
+
+    # Now split into paragraphs and walk through them
+    chunks = []
+    current_major = filename   # top-level section label
+    current_minor = None       # sub-section label
+    current_text_lines = []
+
+    def flush():
+        """Save whatever we've been collecting as a chunk."""
+        if current_text_lines:
+            body = ' '.join(current_text_lines).strip()
+            if len(body) > 50:  # ignore tiny fragments
+                section = f'{current_major} > {current_minor}' if current_minor else current_major
+                chunks.append({'text': body, 'source': filename, 'section': section})
+
+    for para in re.split(r'\n{2,}', text):
+        para = para.strip()
+        if not para:
+            continue
+
+        lines = [l.strip() for l in para.split('\n') if l.strip()]
+
+        if len(lines) == 1 and is_header(lines[0]):
+            flush()
+            current_text_lines = []
+            header = lines[0]
+            # Short headers (≤3 words) or ALL CAPS → treat as major section
+            if len(header.split()) <= 3 or header.isupper():
+                current_major = header
+                current_minor = None
+            else:
+                current_minor = header
+        else:
+            current_text_lines.extend(lines)
+
+    flush()
+    return chunks
+
+
 def add_chunk_to_database(chunk):
-    embedding = ollama.embed(model=EMBEDDING_MODEL, input=chunk)['embeddings'][0]
+    # chunk is a dict: {"text": ..., "source": ..., "section": ...}
+    embedding = ollama.embed(model=EMBEDDING_MODEL, input=chunk['text'])['embeddings'][0]
     vec = np.array([embedding], dtype=np.float32)
     faiss.normalize_L2(vec)
     INDEX.add(vec)
@@ -36,21 +116,19 @@ def load_db():
     with open(DB_FILE, 'r') as f:
         data = json.load(f)
 
-    # Detect old format: list of [chunk, embedding] pairs
+    # Old format v1: list of [chunk_text, embedding] pairs
     if data and isinstance(data[0], (list, tuple)):
-        print(f'Converting {len(data)} chunks from old format — building FAISS index...')
-        for item in data:
-            chunk, embedding = item[0], item[1]
-            vec = np.array([embedding], dtype=np.float32)
-            faiss.normalize_L2(vec)
-            INDEX.add(vec)
-            CHUNKS.append(chunk)
-        save_db()
-        print('Conversion complete. Future loads will be faster.')
-    else:
-        CHUNKS = data
-        INDEX = faiss.read_index(FAISS_FILE)
+        print('Old format detected — please delete vector_db.json and vector_db.faiss and re-run to rebuild.')
+        raise SystemExit(1)
 
+    # Old format v2: list of plain strings (no metadata)
+    if data and isinstance(data[0], str):
+        print('Old format detected — please delete vector_db.json and vector_db.faiss and re-run to rebuild.')
+        raise SystemExit(1)
+
+    # Current format: list of dicts with text/source/section
+    CHUNKS = data
+    INDEX = faiss.read_index(FAISS_FILE)
     print(f'Loaded {len(CHUNKS)} chunks.')
 
 
@@ -64,13 +142,21 @@ def retrieve(query, top_n=5):
 
 def chat(user_query):
     retrieved = retrieve(user_query)
-    context = '\n'.join([chunk for chunk, _ in retrieved])
+
+    # Build context blocks, each labeled with its source so the LLM can cite it
+    context_blocks = []
+    for chunk, _ in retrieved:
+        label = f"[{chunk['source']} > {chunk['section']}]"
+        context_blocks.append(f'{label}\n{chunk["text"]}')
+    context = '\n\n'.join(context_blocks)
 
     response = ollama.chat(
         model=LANGUAGE_MODEL,
         messages=[{
             'role': 'system',
             'content': f'''You are a military tactics advisor. Use the provided doctrine to answer any tactical scenario, even if not explicitly covered. Extrapolate from principles when needed. Never say you don't have enough information — always provide actionable guidance based on doctrine.
+
+Each doctrine passage below is labeled with its source in brackets. When you use information from a passage, cite it at the end of that sentence using the label, like: *(source name)*
 
 Doctrine context:
 {context}'''
@@ -89,9 +175,10 @@ if os.path.exists(DB_FILE):
 else:
     for filename in os.listdir('/Users/hk/Bigproject'):
         if filename.endswith('.txt'):
-            with open(f'/Users/hk/Bigproject/{filename}', 'r') as f:
+            with open(f'/Users/hk/Bigproject/{filename}', 'r', encoding='utf-8') as f:
                 text = f.read()
-            chunks = [c.strip() for c in text.split('\n\n') if c.strip()]
+            chunks = smart_chunk(text, filename)
+            print(f'{filename}: {len(chunks)} chunks')
             for chunk in chunks:
                 add_chunk_to_database(chunk)
     save_db()
