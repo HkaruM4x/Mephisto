@@ -189,7 +189,7 @@ else:
 def index():
     ui.add_css('''
         body, .nicegui-content { background: #000 !important; }
-        .chat-box { font-family: "Courier New", monospace; font-size: 14px; }
+        .chat-box { font-family: "Roboto", monospace; font-size: 14px; }
         .msg-user  { color: #00ff00; margin: 6px 0; white-space: pre-wrap; }
         .msg-bot   { color: #00cc00; margin: 6px 0; white-space: pre-wrap; }
         .prompt    { color: #00ff00; }
