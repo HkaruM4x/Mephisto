@@ -12,9 +12,11 @@ A local RAG (Retrieval-Augmented Generation) chatbot that answers military tacti
 
 ## Key files
 - `main.py` — DB init, smart chunking, NiceGUI UI, async chat handler
+- `server.py` — Flask API server; exposes `/query` endpoint consumed by the dashboard
 - `agent.py` — `run_mephisto()`: routes query → calls the right tool → returns `{routed_to, answer}`
 - `router.py` — keyword-based router: picks tool based on query content
 - `tools.py` — tool implementations: `rag_search`, `mgrs_convert`, `generate_pace`, `build_opord`; loads the vector DB on import
+- `mephisto_dashboard.html` — standalone tactical terminal dashboard; 6 module menu, color themes, radar/waveform visuals
 - `vector_db.json` / `vector_db.faiss` — persisted vector DB (auto-generated, do not hand-edit)
 - `*.txt` — doctrine source documents ingested on first run
 
@@ -38,7 +40,14 @@ A local RAG (Retrieval-Augmented Generation) chatbot that answers military tacti
 
 ## Tool status
 - `rag_search` — fully implemented
-- `mgrs_convert`, `generate_pace`, `build_opord` — placeholder stubs
+- `mgrs_convert`, `generate_pace`, `build_opord`, `intel_fusion`, `order_of_battle` — placeholder stubs
+
+## Dashboard modules (mephisto_dashboard.html)
+- 6 menu items: Doctrine Search, MGRS Convert, PACE Plan, OPORD Builder, Intel Fusion, Order of Battle
+- Menu items highlight and scale on hover only (no persistent active state)
+- 4 color themes switchable at runtime: green, blue, red, white
+- Routes: `rag`, `mgrs`, `pace`, `opord`, `intel`, `orbat`
+- Each route maps to a `TOOL_META` entry (title + subtitle) and navigates to the tool view via hash routing
 
 ## Smart chunking (`smart_chunk` in main.py)
 - Strips BOM and boilerplate (lines repeated 3+ times, lone page numbers, "(continued)" lines)
