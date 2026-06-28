@@ -239,9 +239,10 @@
     padding: 14px 20px;
     border: 1px solid transparent;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.15s ease, scale 0.15s ease;
     position: relative;
     overflow: hidden;
+    scale: 1;
   }
 
   /* Corner brackets */
@@ -265,31 +266,16 @@
   }
 
   .menu-item:hover::before,
-  .menu-item:hover::after,
-  .menu-item.active::before,
-  .menu-item.active::after {
+  .menu-item:hover::after {
     opacity: 1;
   }
 
-  .menu-item.active {
-    background: rgba(var(--rgb), 0.18);
-    border-color: var(--green);
-    box-shadow: 0 0 20px rgba(var(--rgb), 0.2), inset 0 0 20px rgba(var(--rgb), 0.05);
-  }
-
-  .menu-item.active .menu-title {
-    color: #fff;
-    text-shadow: 0 0 10px var(--green);
-  }
-
-  .menu-item.active .menu-desc {
-    color: var(--green);
-  }
-
-  .menu-item:hover:not(.active) {
+.menu-item:hover:not(.active) {
     background: rgba(var(--rgb), 0.05);
     border-color: var(--green-dim);
+    scale: 1.07;
   }
+
 
   /* Slide-in animation on load */
   .menu-item {
@@ -301,6 +287,8 @@
   .menu-item:nth-child(2) { animation-delay: 0.2s; }
   .menu-item:nth-child(3) { animation-delay: 0.3s; }
   .menu-item:nth-child(4) { animation-delay: 0.4s; }
+  .menu-item:nth-child(5) { animation-delay: 0.5s; }
+  .menu-item:nth-child(6) { animation-delay: 0.6s; }
 
   @keyframes slide-in {
     to { transform: translateX(0); opacity: 1; }
@@ -314,7 +302,6 @@
     transition: all 0.15s;
   }
 
-  .menu-item.active .menu-bullet,
   .menu-item:hover .menu-bullet {
     background: var(--green);
     box-shadow: 0 0 8px var(--green);
@@ -334,7 +321,6 @@
     transition: text-shadow 0.15s;
   }
 
-  .menu-item.active .menu-title,
   .menu-item:hover .menu-title {
     text-shadow: 0 0 10px var(--green);
   }
@@ -354,7 +340,6 @@
     transition: all 0.15s;
   }
 
-  .menu-item.active .menu-arrow,
   .menu-item:hover .menu-arrow {
     opacity: 1;
     transform: translateX(0);
@@ -793,6 +778,7 @@
   <div class="color-swatch active" data-green="#00ff41" data-dim="#00aa2a" data-dark="#003a0f" style="background:#00ff41;" title="Green"></div>
   <div class="color-swatch" data-green="#00cfff" data-dim="#0088aa" data-dark="#002a3a" style="background:#00cfff;" title="Blue"></div>
   <div class="color-swatch" data-green="#ff2244" data-dim="#aa1122" data-dark="#2a0008" style="background:#ff2244;" title="Red"></div>
+  <div class="color-swatch" data-green="#ffffff" data-dim="#aaaaaa" data-dark="#333333" style="background:#ffffff;" title="White"></div>
 </div>
 
 <!-- Grid background + scanlines (shared) -->
@@ -834,7 +820,7 @@
 
     <!-- Right: Menu -->
     <div id="menu-zone">
-      <div class="menu-item active" data-route="rag">
+      <div class="menu-item" data-route="rag">
         <div class="menu-bullet"></div>
         <div class="menu-text">
           <div class="menu-title">Doctrine Search</div>
@@ -869,6 +855,24 @@
         </div>
         <div class="menu-arrow">›</div>
       </div>
+
+      <div class="menu-item" data-route="intel">
+        <div class="menu-bullet"></div>
+        <div class="menu-text">
+          <div class="menu-title">Intel Fusion</div>
+          <div class="menu-desc">Analyze and synthesize multiple intel reports.</div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <div class="menu-item" data-route="orbat">
+        <div class="menu-bullet"></div>
+        <div class="menu-text">
+          <div class="menu-title">Order of Battle</div>
+          <div class="menu-desc">Track friendly and threat unit positions.</div>
+        </div>
+        <div class="menu-arrow">›</div>
+      </div>
     </div>
 
   </div>
@@ -877,7 +881,7 @@
   <div id="query-zone">
     <div id="query-bar">
       <span id="query-prompt">▶</span>
-      <input id="query-input" type="text" placeholder="Enter query to route to matching module, or select a module above..." autocomplete="off" spellcheck="false">
+      <input id="query-input" type="text" placeholder="Enter query: " autocomplete="off" spellcheck="false">
       <button id="query-submit">SEND</button>
     </div>
     <div id="query-hint">ENTER to submit · ESC to clear · TAB cycles modules · query auto-routes to matching tool</div>
@@ -1110,6 +1114,8 @@
     mgrs:  { title: 'MGRS CONVERT',    subtitle: 'CONVERT BETWEEN MGRS AND LAT/LON' },
     pace:  { title: 'PACE PLAN',       subtitle: 'BUILD A COMMS PLAN FOR ANY PATROL' },
     opord: { title: 'OPORD BUILDER',   subtitle: 'GENERATE A FIVE-PARAGRAPH OPERATIONS ORDER' },
+    intel: { title: 'INTEL FUSION',      subtitle: 'ANALYZE AND SYNTHESIZE MULTIPLE INTEL REPORTS' },
+    orbat: { title: 'ORDER OF BATTLE',   subtitle: 'TRACK FRIENDLY AND THREAT UNIT POSITIONS' },
   };
 
   // Client-side keyword classifier — mirrors router.py
@@ -1224,13 +1230,9 @@
 
   // ── Dashboard menu interaction ──
   const items = document.querySelectorAll('.menu-item');
-  let activeIndex = 0;
 
-  items.forEach((item, i) => {
+  items.forEach(item => {
     item.addEventListener('click', () => {
-      items.forEach(it => it.classList.remove('active'));
-      item.classList.add('active');
-      activeIndex = i;
       navigateTo(item.dataset.route);
     });
   });
@@ -1240,12 +1242,6 @@
     const toolInputFocused = document.activeElement === document.getElementById('tool-input');
     const dashInputFocused = document.activeElement === document.getElementById('query-input');
 
-    if (e.key === 'Tab' && !toolInputFocused) {
-      e.preventDefault();
-      items[activeIndex].classList.remove('active');
-      activeIndex = (activeIndex + 1) % items.length;
-      items[activeIndex].classList.add('active');
-    }
     if (e.key === 'Escape' && dashInputFocused) {
       document.getElementById('query-input').value = '';
     }
