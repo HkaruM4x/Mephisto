@@ -5,8 +5,7 @@ import re
 import faiss
 import numpy as np
 from collections import Counter
-from nicegui import ui
-import asyncio
+from agent import run_mephisto
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
 LANGUAGE_MODEL = 'qwen2.5:3b'
@@ -169,70 +168,30 @@ Doctrine context:
     return response['message']['content']
 
 
-# ── DB init ───────────────────────────────────────────────────────────────────
-if os.path.exists(DB_FILE):
-    load_db()
-else:
-    for filename in os.listdir('/Users/hk/Bigproject'):
-        if filename.endswith('.txt'):
-            with open(f'/Users/hk/Bigproject/{filename}', 'r', encoding='utf-8') as f:
-                text = f.read()
-            chunks = smart_chunk(text, filename)
-            print(f'{filename}: {len(chunks)} chunks')
-            for chunk in chunks:
-                add_chunk_to_database(chunk)
-    save_db()
+# ── DB init + CLI ─────────────────────────────────────────────────────────────
+if __name__ == '__main__':
+    if os.path.exists(DB_FILE):
+        load_db()
+    else:
+        for filename in os.listdir('/Users/hk/Bigproject'):
+            if filename.endswith('.txt'):
+                with open(f'/Users/hk/Bigproject/{filename}', 'r', encoding='utf-8') as f:
+                    text = f.read()
+                chunks = smart_chunk(text, filename)
+                print(f'{filename}: {len(chunks)} chunks')
+                for chunk in chunks:
+                    add_chunk_to_database(chunk)
+        save_db()
 
-
-# ── NiceGUI UI ────────────────────────────────────────────────────────────────
-@ui.page('/')
-def index():
-    ui.add_css('''
-        body, .nicegui-content { background: #000 !important; }
-        .chat-box { font-family: "Roboto", monospace; font-size: 14px; }
-        .msg-user  { color: #00ff00; margin: 6px 0; white-space: pre-wrap; }
-        .msg-bot   { color: #00cc00; margin: 6px 0; white-space: pre-wrap; }
-        .prompt    { color: #00ff00; }
-        .q-field__native, .q-field__control, .q-field__bottom { color: #00ff00 !important; }
-        .q-field__control { background: #000 !important; border: 1px solid #00ff00 !important; border-radius: 4px !important; }
-        .q-field__native::placeholder { color: #006600 !important; }
-    ''')
-
-    with ui.column().classes('w-full h-screen').style('background:#000; padding:16px; box-sizing:border-box;'):
-        ui.label('MILITARY DOCTRINE RAG').style(
-            'color:#00ff00; font-family:"Courier New",monospace; font-size:20px; font-weight:bold; letter-spacing:2px;'
-        )
-        ui.separator().style('border-color:#00ff00; margin:8px 0;')
-
-        log = ui.element('div').classes('chat-box').style(
-            'flex:1; overflow-y:auto; min-height:0; padding:8px 0;'
-        )
-
-        async def send():
-            query = inp.value.strip()
-            if not query:
-                return
-            inp.value = ''
-
-            with log:
-                ui.html(f'<div class="msg-user">&gt; {query}</div>', sanitize=False)
-
-            thinking = None
-            with log:
-                thinking = ui.html('<div class="msg-bot">...</div>', sanitize=False)
-
-            response = await asyncio.get_running_loop().run_in_executor(None, chat, query)
-
-            thinking.delete()
-            with log:
-                ui.html(f'<div class="msg-bot">{response}</div>', sanitize=False)
-
-            await ui.run_javascript('document.querySelector(".chat-box").scrollTop = 999999')
-
-        inp = ui.input(placeholder='Enter query...').style(
-            'width:100%; margin-top:8px;'
-        ).classes('prompt')
-        inp.on('keydown.enter', send)
-
-
-ui.run(title='Military Doctrine RAG', dark=True, reload=False)
+    print('MILITARY DOCTRINE RAG — type "exit" to quit')
+    while True:
+        try:
+            query = input('> ').strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if not query:
+            continue
+        if query.lower() == 'exit':
+            break
+        result = run_mephisto(query)
+        print(f"[{result['routed_to']}]\n{result['answer']}\n")
