@@ -122,15 +122,17 @@
 
   /* ── Main content ── */
   #main {
-    display: grid;
-    grid-template-columns: 1fr 2fr;
-    gap: 0;
-    align-items: center;
+    position: relative;
     padding: 20px 0;
+    height: 100%; min-height: 0;
   }
 
   /* ── Left: Orb / emblem ── */
   #emblem-zone {
+    position: absolute;
+    left: 18%;
+    top: 50%;
+    transform: translate(-50%, -42%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -225,22 +227,27 @@
 
   /* ── Right: Menu ── */
   #menu-zone {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    padding-left: 40px;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
   }
 
   .menu-item {
+    position: absolute;
+    width: 230px;
+    transform-origin: left center;
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 14px 20px;
-    border: 1px solid transparent;
+    padding: 9px 16px;
+    border: 1px solid rgba(var(--rgb), 0.25);
+    border-left: 2px solid var(--green-dim);
+    background: rgba(0,0,0,0.35);
+    backdrop-filter: blur(2px);
     cursor: pointer;
+    pointer-events: all;
     transition: all 0.15s ease, scale 0.15s ease;
-    position: relative;
     overflow: hidden;
     scale: 1;
   }
@@ -271,28 +278,21 @@
   }
 
 .menu-item:hover:not(.active) {
-    background: rgba(var(--rgb), 0.05);
-    border-color: var(--green-dim);
+    background: rgba(var(--rgb), 0.08);
+    border-color: var(--green);
+    border-left-color: var(--green);
     scale: 1.07;
   }
 
 
-  /* Slide-in animation on load */
-  .menu-item {
-    transform: translateX(40px);
-    opacity: 0;
-    animation: slide-in 0.4s ease forwards;
-  }
-  .menu-item:nth-child(1) { animation-delay: 0.1s; }
-  .menu-item:nth-child(2) { animation-delay: 0.2s; }
-  .menu-item:nth-child(3) { animation-delay: 0.3s; }
-  .menu-item:nth-child(4) { animation-delay: 0.4s; }
-  .menu-item:nth-child(5) { animation-delay: 0.5s; }
-  .menu-item:nth-child(6) { animation-delay: 0.6s; }
-
-  @keyframes slide-in {
-    to { transform: translateX(0); opacity: 1; }
-  }
+  .menu-item { opacity: 0; animation: arc-in 0.4s ease forwards; }
+  .menu-item:nth-child(1) { animation-delay: 0.05s; }
+  .menu-item:nth-child(2) { animation-delay: 0.13s; }
+  .menu-item:nth-child(3) { animation-delay: 0.21s; }
+  .menu-item:nth-child(4) { animation-delay: 0.29s; }
+  .menu-item:nth-child(5) { animation-delay: 0.37s; }
+  .menu-item:nth-child(6) { animation-delay: 0.45s; }
+  @keyframes arc-in { from { opacity: 0; } to { opacity: 1; } }
 
   .menu-bullet {
     width: 8px; height: 8px;
@@ -326,9 +326,7 @@
   }
 
   .menu-desc {
-    font-size: 10px;
-    letter-spacing: 1px;
-    color: var(--green-dim);
+    display: none;
   }
 
   .menu-arrow {
@@ -841,6 +839,86 @@
 #tool-input-2-field::placeholder {
   color: var(--green-dim);
 }
+
+/* ── Right zone: globe + stats ── */
+#right-zone {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-62%);
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 2;
+}
+
+#globe-canvas {
+  width: 180px;
+  height: 180px;
+  display: block;
+  margin: 0 auto;
+  opacity: 0.7;
+}
+
+#sys-stats {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--green-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stat-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--green-dim);
+}
+
+.stat-value {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-bar-bg {
+  height: 2px;
+  background: var(--green-dark);
+  width: 100%;
+}
+
+.stat-bar {
+  height: 2px;
+  background: var(--green);
+  width: 0%;
+  transition: width 0.6s ease, background 0.3s;
+}
+
+.stat-bar.amber {
+  background: var(--amber);
+}
+
+.stat-text-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--green-dim);
+}
 </style>
 </head>
 <body>
@@ -964,6 +1042,42 @@
           <div class="menu-desc">Track friendly and threat unit positions.</div>
         </div>
         <div class="menu-arrow">›</div>
+      </div>
+    </div>
+
+    <!-- Right: Globe + sys stats -->
+    <div id="right-zone">
+      <canvas id="globe-canvas" width="180" height="180"></canvas>
+      <div id="sys-stats">
+        <div class="stat-row">
+          <div class="stat-header">
+            <span class="stat-label">CPU</span>
+            <span class="stat-value" id="cpu-val">--</span>
+          </div>
+          <div class="stat-bar-bg"><div class="stat-bar" id="cpu-bar"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-header">
+            <span class="stat-label">MEM</span>
+            <span class="stat-value" id="mem-val">--</span>
+          </div>
+          <div class="stat-bar-bg"><div class="stat-bar" id="mem-bar"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-header">
+            <span class="stat-label">TEMP</span>
+            <span class="stat-value" id="temp-val">--</span>
+          </div>
+          <div class="stat-bar-bg"><div class="stat-bar" id="temp-bar"></div></div>
+        </div>
+        <div class="stat-text-row">
+          <span class="stat-label">UPTIME</span>
+          <span class="stat-value" id="uptime-val">--:--:--</span>
+        </div>
+        <div class="stat-text-row">
+          <span class="stat-label">HOST</span>
+          <span class="stat-value" id="host-val">--</span>
+        </div>
       </div>
     </div>
 
@@ -1467,6 +1581,170 @@
 
   // ── Initial route ──
   router();
+
+  // ══════════════════════════════════════════════════════════
+  // ARC MENU
+  // ══════════════════════════════════════════════════════════
+
+  const ARC = { pivotX: 0.65, pivotY: 0.38, radius: 0.75, arcStart: -50, arcEnd: 32, tilt: 0.30 };
+
+  function positionArcMenu() {
+    const main   = document.getElementById('main');
+    const emblem = document.getElementById('emblem-zone');
+    const items  = document.querySelectorAll('.menu-item');
+    if (!items.length) return;
+
+    const mRect = main.getBoundingClientRect();
+    const eRect = emblem.getBoundingClientRect();
+
+    const orbCx = eRect.left - mRect.left + eRect.width  * ARC.pivotX;
+    const orbCy = eRect.top  - mRect.top  + eRect.height * ARC.pivotY;
+    const radius = eRect.width * ARC.radius;
+    const n = items.length;
+
+    items.forEach((item, i) => {
+      const t        = n === 1 ? 0.5 : i / (n - 1);
+      const angleDeg = ARC.arcStart + t * (ARC.arcEnd - ARC.arcStart);
+      const angleRad = (angleDeg * Math.PI) / 180;
+      const x = orbCx + Math.cos(angleRad) * radius;
+      const y = orbCy + Math.sin(angleRad) * radius;
+      item.style.left      = x + 'px';
+      item.style.top       = y + 'px';
+      item.style.transform = `translateY(-50%) rotate(${angleDeg * ARC.tilt}deg)`;
+    });
+  }
+
+  positionArcMenu();
+  window.addEventListener('resize', positionArcMenu);
+
+  // ══════════════════════════════════════════════════════════
+  // WIREFRAME GLOBE
+  // ══════════════════════════════════════════════════════════
+
+  function initGlobe() {
+    const gc  = document.getElementById('globe-canvas');
+    const gx  = gc.getContext('2d');
+    const W   = gc.width, H = gc.height;
+    const cx  = W / 2,    cy = H / 2;
+    const R   = W * 0.42;
+    let   gAngle = 0;
+
+    function getRGB() {
+      return getComputedStyle(document.documentElement)
+        .getPropertyValue('--rgb').trim() || '0,255,65';
+    }
+
+    function project(x, y) {
+      return { x: cx + x * R, y: cy - y * R };
+    }
+
+    function drawLatitude(latRad, highlight) {
+      const yr = Math.sin(latRad);
+      const r  = Math.cos(latRad);
+      gx.beginPath();
+      let first = true;
+      const SEGS = 64;
+      for (let i = 0; i <= SEGS; i++) {
+        const lon = (i / SEGS) * Math.PI * 2 + gAngle;
+        const xr  = r * Math.cos(lon);
+        const z   = r * Math.sin(lon);
+        if (z < -0.05) { first = true; continue; }
+        const p = project(xr, yr);
+        first ? gx.moveTo(p.x, p.y) : gx.lineTo(p.x, p.y);
+        first = false;
+      }
+      const rgb = getRGB();
+      gx.strokeStyle = highlight ? `rgba(${rgb},0.75)` : `rgba(${rgb},0.18)`;
+      gx.lineWidth   = highlight ? 1.5 : 0.7;
+      gx.stroke();
+    }
+
+    function drawMeridian(lonOffset) {
+      gx.beginPath();
+      let first = true;
+      const SEGS = 64;
+      for (let i = 0; i <= SEGS; i++) {
+        const lat = (i / SEGS) * Math.PI - Math.PI / 2;
+        const lon = lonOffset + gAngle;
+        const xr  = Math.cos(lat) * Math.cos(lon);
+        const yr  = Math.sin(lat);
+        const z   = Math.cos(lat) * Math.sin(lon);
+        if (z < -0.05) { first = true; continue; }
+        const p = project(xr, yr);
+        first ? gx.moveTo(p.x, p.y) : gx.lineTo(p.x, p.y);
+        first = false;
+      }
+      const rgb = getRGB();
+      gx.strokeStyle = `rgba(${rgb},0.18)`;
+      gx.lineWidth   = 0.7;
+      gx.stroke();
+    }
+
+    function drawGlobeFrame() {
+      gx.clearRect(0, 0, W, H);
+
+      for (let lat = -90; lat <= 90; lat += 30) {
+        drawLatitude(lat * Math.PI / 180, lat === 0);
+      }
+      for (let lon = 0; lon < 360; lon += 30) {
+        drawMeridian(lon * Math.PI / 180);
+      }
+
+      gAngle = (gAngle + 0.18 * Math.PI / 180) % (Math.PI * 2);
+      requestAnimationFrame(drawGlobeFrame);
+    }
+
+    drawGlobeFrame();
+  }
+
+  initGlobe();
+
+  // ══════════════════════════════════════════════════════════
+  // SYS STATS
+  // ══════════════════════════════════════════════════════════
+
+  function initStats() {
+    function updateBar(id, val, max) {
+      const bar   = document.getElementById(id + '-bar');
+      const valEl = document.getElementById(id + '-val');
+      if (!bar || !valEl) return;
+      const pct = Math.min(100, (val / max) * 100);
+      bar.style.width = pct + '%';
+      bar.classList.toggle('amber', pct > 85);
+      valEl.textContent = Math.round(val) + (id === 'temp' ? '°C' : '%');
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const d = await res.json();
+
+        updateBar('cpu', d.cpu, 100);
+        updateBar('mem', d.mem, 100);
+
+        if (d.temp !== null && d.temp !== undefined) {
+          updateBar('temp', d.temp, 100);
+        } else {
+          document.getElementById('temp-val').textContent = 'N/A';
+        }
+
+        const up = d.uptime;
+        const h  = Math.floor(up / 3600);
+        const m  = Math.floor((up % 3600) / 60);
+        const s  = Math.floor(up % 60);
+        document.getElementById('uptime-val').textContent =
+          [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+
+        document.getElementById('host-val').textContent = d.host;
+      } catch (e) { /* fail silently if backend not up */ }
+    }
+
+    poll();
+    setInterval(poll, 3000);
+  }
+
+  initStats();
 </script>
 </body>
 </html>
