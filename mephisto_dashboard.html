@@ -386,7 +386,7 @@
   }
 
   #query-input::placeholder {
-    color: var(--green-dark);
+    color: var(--green-dim);
   }
 
   #query-submit {
@@ -662,7 +662,11 @@
   }
 
   #tool-input::placeholder {
-    color: var(--green-dark);
+    color: var(--green-dim);
+  }
+
+  #tool-input-normal::placeholder {
+    color: var(--green-dim);
   }
 
   #tool-submit-btn {
@@ -835,7 +839,7 @@
 }
 
 #tool-input-2-field::placeholder {
-  color: var(--green-dark);
+  color: var(--green-dim);
 }
 </style>
 </head>
@@ -1367,7 +1371,7 @@
 
       processing.style.display = 'none';
       document.getElementById('tool-routed-tag').textContent = '[' + data.routed_to + ']';
-      document.getElementById('tool-answer').textContent = data.answer;
+      document.getElementById('tool-answer').innerHTML = data.answer.replace(/\n/g, '<br>');
       responseArea.style.display = 'block';
     } catch (err) {
       processing.style.display = 'none';
@@ -1401,7 +1405,7 @@
 
       processing.style.display = 'none';
       document.getElementById('tool-routed-tag').textContent = '[' + data.routed_to + ']';
-      document.getElementById('tool-answer').textContent = data.answer;
+      document.getElementById('tool-answer').innerHTML = data.answer.replace(/\n/g, '<br>');
       responseArea.style.display = 'block';
     } catch (err) {
       processing.style.display = 'none';
