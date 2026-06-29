@@ -1,5 +1,4 @@
-from agent import run_mephisto
-
-result = run_mephisto("ambush drills?")
-print(result["routed_to"])
-print(result["answer"])
+import mgrs
+m = mgrs.MGRS()
+result = m.toMGRS(38.8977, -77.0365)
+print(result)

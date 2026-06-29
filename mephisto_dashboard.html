@@ -749,6 +749,94 @@
     font-size: 12px;
     letter-spacing: 1px;
   }
+
+/* ── MGRS mode zone ── */
+#mgrs-mode-zone {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--green-dim);
+}
+
+#mgrs-mode-select {
+  background: var(--panel-bg);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding: 8px 12px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2300aa2a'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+  transition: border-color 0.15s;
+}
+
+#mgrs-mode-select:focus,
+#mgrs-mode-select:hover {
+  border-color: var(--green);
+}
+
+#mgrs-mode-select option {
+  background: #020c02;
+  color: var(--green);
+}
+
+#tool-input-2 {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 1px;
+  caret-color: var(--green);
+  display: none;
+}
+
+#tool-input-bar-2 {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--green-dim);
+  padding: 10px 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+#tool-input-bar-2:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 12px rgba(var(--rgb), 0.2);
+}
+
+#tool-input-2-prompt {
+  color: var(--green);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+#tool-input-2-field {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 1px;
+  caret-color: var(--green);
+}
+
+#tool-input-2-field::placeholder {
+  color: var(--green-dark);
+}
 </style>
 </head>
 <body>
@@ -915,11 +1003,34 @@
 
   <!-- Input -->
   <div id="tool-input-zone">
-    <div id="tool-input-bar">
-      <span id="tool-input-prompt">▶</span>
-      <input id="tool-input" type="text" placeholder="Enter query..." autocomplete="off" spellcheck="false">
-      <button id="tool-submit-btn">SEND</button>
+
+    <!-- MGRS mode zone — only shown for mgrs tool -->
+    <div id="mgrs-mode-zone">
+      <select id="mgrs-mode-select">
+        <option value="mgrs-to-ll">MGRS → LAT/LON</option>
+        <option value="ll-to-mgrs">LAT/LON → MGRS</option>
+        <option value="dist-bearing">DISTANCE &amp; BEARING</option>
+      </select>
+      <div id="tool-input-bar">
+        <span id="tool-input-prompt">▶</span>
+        <input id="tool-input" type="text" placeholder="Enter MGRS grid — e.g. 38SMB 12345 67890" autocomplete="off" spellcheck="false">
+        <button id="tool-submit-btn">SEND</button>
+      </div>
+      <div id="tool-input-bar-2">
+        <span id="tool-input-2-prompt">▶</span>
+        <input id="tool-input-2-field" type="text" placeholder="Second grid — e.g. 38SMB 99999 99999" autocomplete="off" spellcheck="false">
+      </div>
     </div>
+
+    <!-- Normal input bar — shown for all other tools -->
+    <div id="normal-input-bar">
+      <div id="tool-input-bar-normal" style="display:flex;align-items:center;gap:10px;background:var(--panel-bg);border:1px solid var(--green-dim);padding:10px 16px;transition:border-color 0.15s,box-shadow 0.15s;">
+        <span style="color:var(--green);font-size:13px;flex-shrink:0;">▶</span>
+        <input id="tool-input-normal" type="text" placeholder="Enter query..." autocomplete="off" spellcheck="false" style="flex:1;background:transparent;border:none;outline:none;color:var(--green);font-family:var(--font-mono);font-size:13px;letter-spacing:1px;caret-color:var(--green);">
+        <button id="tool-submit-btn-normal" style="background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);font-family:var(--font-mono);font-size:10px;letter-spacing:2px;padding:4px 10px;cursor:pointer;transition:all 0.18s ease;">SEND</button>
+      </div>
+    </div>
+
     <div id="tool-hint">ENTER to submit · ESC to clear · ← BACK to dashboard</div>
   </div>
 
@@ -1146,9 +1257,13 @@
     document.getElementById('view-tool').style.display = 'none';
   }
 
+  let currentToolId = '';
+
   function showTool(toolId, query) {
     const meta = TOOL_META[toolId];
     if (!meta) { showDashboard(); return; }
+
+    currentToolId = toolId;
 
     document.getElementById('view-dashboard').style.display = 'none';
     document.getElementById('view-tool').style.display = 'flex';
@@ -1163,13 +1278,22 @@
     document.getElementById('tool-routed-tag').textContent = '';
     document.getElementById('tool-answer').textContent = '';
 
-    const input = document.getElementById('tool-input');
-    if (query) {
-      input.value = query;
-      submitTool();
+    const isMGRS = toolId === 'mgrs';
+    document.getElementById('mgrs-mode-zone').style.display = isMGRS ? 'flex' : 'none';
+    document.getElementById('normal-input-bar').style.display = isMGRS ? 'none' : 'block';
+
+    if (isMGRS) {
+      updateMGRSMode();
+      document.getElementById('tool-input').focus();
     } else {
-      input.value = '';
-      input.focus();
+      const normalInput = document.getElementById('tool-input-normal');
+      if (query) {
+        normalInput.value = query;
+        submitToolNormal();
+      } else {
+        normalInput.value = '';
+        normalInput.focus();
+      }
     }
   }
 
@@ -1186,9 +1310,75 @@
 
   window.addEventListener('hashchange', router);
 
-  // ── Tool submission ──
-  async function submitTool() {
-    const input = document.getElementById('tool-input');
+  // ── MGRS mode switcher ──
+  function updateMGRSMode() {
+    const mode = document.getElementById('mgrs-mode-select').value;
+    const input1 = document.getElementById('tool-input');
+    const bar2 = document.getElementById('tool-input-bar-2');
+    const hint = document.getElementById('tool-hint');
+
+    if (mode === 'mgrs-to-ll') {
+      input1.placeholder = 'Enter MGRS grid — e.g. 38SMB 12345 67890';
+      bar2.style.display = 'none';
+      hint.textContent = 'ENTER to submit · ESC to clear · ← BACK to dashboard';
+    } else if (mode === 'll-to-mgrs') {
+      input1.placeholder = 'Enter lat/lon — e.g. 38.8977, -77.0365';
+      bar2.style.display = 'none';
+      hint.textContent = 'ENTER to submit · ESC to clear · ← BACK to dashboard';
+    } else if (mode === 'dist-bearing') {
+      input1.placeholder = 'First grid — e.g. 38SMB 12345 67890';
+      bar2.style.display = 'flex';
+      hint.textContent = 'Fill both grids then SEND · ESC to clear · ← BACK to dashboard';
+    }
+  }
+
+  document.getElementById('mgrs-mode-select').addEventListener('change', updateMGRSMode);
+
+  // ── MGRS submit ──
+  async function submitMGRS() {
+    const mode = document.getElementById('mgrs-mode-select').value;
+    const val1 = document.getElementById('tool-input').value.trim();
+    const val2 = document.getElementById('tool-input-2-field').value.trim();
+
+    if (!val1) return;
+    if (mode === 'dist-bearing' && !val2) return;
+
+    let queryStr = '';
+    if (mode === 'mgrs-to-ll') queryStr = `convert ${val1} to lat lon`;
+    else if (mode === 'll-to-mgrs') queryStr = `convert ${val1} to mgrs`;
+    else if (mode === 'dist-bearing') queryStr = `distance from ${val1} to ${val2}`;
+
+    const processing = document.getElementById('tool-processing');
+    const responseArea = document.getElementById('tool-response-area');
+    const errorEl = document.getElementById('tool-error');
+
+    processing.style.display = 'block';
+    responseArea.style.display = 'none';
+    errorEl.style.display = 'none';
+
+    try {
+      const res = await fetch('/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: queryStr })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      processing.style.display = 'none';
+      document.getElementById('tool-routed-tag').textContent = '[' + data.routed_to + ']';
+      document.getElementById('tool-answer').textContent = data.answer;
+      responseArea.style.display = 'block';
+    } catch (err) {
+      processing.style.display = 'none';
+      errorEl.textContent = '// ERROR: ' + err.message;
+      errorEl.style.display = 'block';
+    }
+  }
+
+  // ── Normal tool submit (non-MGRS) ──
+  async function submitToolNormal() {
+    const input = document.getElementById('tool-input-normal');
     const val = input.value.trim();
     if (!val) return;
 
@@ -1221,11 +1411,20 @@
   }
 
   // Tool page event listeners
-  document.getElementById('tool-submit-btn').addEventListener('click', submitTool);
+  document.getElementById('tool-submit-btn').addEventListener('click', submitMGRS);
   document.getElementById('tool-back-btn').addEventListener('click', () => navigateTo(''));
   document.getElementById('tool-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') submitTool();
+    if (e.key === 'Enter') submitMGRS();
     if (e.key === 'Escape') document.getElementById('tool-input').value = '';
+  });
+  document.getElementById('tool-input-2-field').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitMGRS();
+    if (e.key === 'Escape') document.getElementById('tool-input-2-field').value = '';
+  });
+  document.getElementById('tool-submit-btn-normal').addEventListener('click', submitToolNormal);
+  document.getElementById('tool-input-normal').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitToolNormal();
+    if (e.key === 'Escape') document.getElementById('tool-input-normal').value = '';
   });
 
   // ── Dashboard menu interaction ──

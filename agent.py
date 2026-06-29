@@ -1,5 +1,6 @@
 from tools import rag_search, mgrs_convert, generate_pace, build_opord
 from router import route_query
+import re
 
 TOOL_MAP = {
     "rag_search": rag_search,
