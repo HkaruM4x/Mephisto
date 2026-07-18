@@ -65,7 +65,7 @@
     display: grid;
     grid-template-rows: auto 1fr auto;
     height: 100vh;
-    padding: 0 60px;
+    padding: 0 clamp(24px, 4vw, 80px);
   }
 
   /* ── Top bar ── */
@@ -142,13 +142,13 @@
 
   #orb-wrap {
     position: relative;
-    width: 220px;
-    height: 220px;
+    width: clamp(160px, 18vw, 240px);
+    height: clamp(160px, 18vw, 240px);
   }
 
   #orb {
-    width: 220px;
-    height: 220px;
+    width: clamp(160px, 18vw, 240px);
+    height: clamp(160px, 18vw, 240px);
     border-radius: 50%;
     background: radial-gradient(circle at 38% 35%,
       rgba(var(--rgb), 0.55) 0%,
@@ -173,7 +173,7 @@
   /* Rotating ring around orb */
   #orb-ring {
     position: absolute;
-    inset: -12px;
+    inset: clamp(-9px, -0.85vw, -11px);
     border-radius: 50%;
     border: 1px solid rgba(var(--rgb), 0.3);
     border-top-color: var(--green);
@@ -183,7 +183,7 @@
 
   #orb-ring-2 {
     position: absolute;
-    inset: -24px;
+    inset: clamp(-18px, -1.7vw, -22px);
     border-radius: 50%;
     border: 1px solid rgba(var(--rgb), 0.12);
     border-bottom-color: rgba(var(--rgb), 0.4);
@@ -235,7 +235,7 @@
 
   .menu-item {
     position: absolute;
-    width: 230px;
+    width: clamp(180px, 20vw, 250px);
     transform-origin: left center;
     display: flex;
     align-items: center;
@@ -247,7 +247,7 @@
     backdrop-filter: blur(2px);
     cursor: pointer;
     pointer-events: all;
-    transition: all 0.15s ease, scale 0.15s ease;
+    transition: all 0.15s ease, scale 0.15s ease, box-shadow 0.2s ease;
     overflow: hidden;
     scale: 1;
   }
@@ -282,6 +282,7 @@
     border-color: var(--green);
     border-left-color: var(--green);
     scale: 1.07;
+    box-shadow: inset 0 0 16px rgba(var(--rgb), 0.12), 0 0 14px rgba(var(--rgb), 0.18);
   }
 
 
@@ -314,7 +315,7 @@
   }
 
   .menu-title {
-    font-size: 14px;
+    font-size: clamp(11px, 1vw, 15px);
     letter-spacing: 3px;
     color: var(--green);
     text-transform: uppercase;
@@ -360,9 +361,14 @@
     transition: border-color 0.15s, box-shadow 0.15s;
   }
 
+  @keyframes input-breathe {
+    0%, 100% { box-shadow: 0 0 12px rgba(var(--rgb), 0.18), inset 0 0 10px rgba(var(--rgb), 0.03); }
+    50%      { box-shadow: 0 0 20px rgba(var(--rgb), 0.3),  inset 0 0 16px rgba(var(--rgb), 0.08); }
+  }
+
   #query-bar:focus-within {
     border-color: var(--green);
-    box-shadow: 0 0 12px rgba(var(--rgb), 0.2);
+    animation: input-breathe 2.8s ease-in-out infinite;
   }
 
   #query-prompt {
@@ -552,7 +558,7 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
-    padding: 0 60px;
+    padding: 0 clamp(24px, 4vw, 80px);
   }
 
   .tool-topbar {
@@ -606,7 +612,7 @@
   }
 
   #tool-name {
-    font-size: 22px;
+    font-size: clamp(16px, 2vw, 24px);
     letter-spacing: 8px;
     color: var(--green);
     text-shadow: 0 0 20px var(--green), 0 0 40px rgba(var(--rgb), 0.3);
@@ -638,7 +644,7 @@
 
   #tool-input-bar:focus-within {
     border-color: var(--green);
-    box-shadow: 0 0 12px rgba(var(--rgb), 0.2);
+    animation: input-breathe 2.8s ease-in-out infinite;
   }
 
   #tool-input-prompt {
@@ -711,16 +717,51 @@
     background: var(--green-dark);
   }
 
-  #tool-processing {
-    display: none;
-    color: var(--green-dark);
-    font-size: 12px;
-    letter-spacing: 3px;
-    animation: blink 1s step-start infinite;
+  .btn-querying {
+    border-color: var(--green) !important;
+    color: var(--green) !important;
+    pointer-events: none;
+    animation: btn-pulse 1.3s ease-in-out infinite;
   }
 
-  @keyframes blink {
-    50% { opacity: 0; }
+  @keyframes btn-pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(var(--rgb), 0.25); }
+    50%      { box-shadow: 0 0 18px rgba(var(--rgb), 0.5), inset 0 0 10px rgba(var(--rgb), 0.15); }
+  }
+
+  #tool-processing {
+    display: none;
+    color: var(--green-dim);
+    font-size: 12px;
+    letter-spacing: 3px;
+    position: relative;
+    padding-bottom: 6px;
+  }
+
+  #tool-processing::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(var(--rgb), 0.2);
+  }
+
+  #tool-processing::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: -30%;
+    width: 30%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    animation: scan-sweep 1.8s ease-in-out infinite;
+  }
+
+  @keyframes scan-sweep {
+    0%   { left: -30%; }
+    100% { left: 110%; }
   }
 
   #tool-response-area {
@@ -815,7 +856,12 @@
 
 #tool-input-bar-2:focus-within {
   border-color: var(--green);
-  box-shadow: 0 0 12px rgba(var(--rgb), 0.2);
+  animation: input-breathe 2.8s ease-in-out infinite;
+}
+
+#tool-input-bar-normal:focus-within {
+  border-color: var(--green) !important;
+  animation: input-breathe 2.8s ease-in-out infinite;
 }
 
 #tool-input-2-prompt {
@@ -846,7 +892,7 @@
   right: 0;
   top: 50%;
   transform: translateY(-62%);
-  width: 200px;
+  width: clamp(160px, 15vw, 220px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -854,8 +900,8 @@
 }
 
 #globe-canvas {
-  width: 180px;
-  height: 180px;
+  width: clamp(140px, 14vw, 190px);
+  height: clamp(140px, 14vw, 190px);
   display: block;
   margin: 0 auto;
   opacity: 0.7;
@@ -910,6 +956,12 @@
 
 .stat-bar.amber {
   background: var(--amber);
+  animation: stat-critical 1.4s ease-in-out infinite;
+}
+
+@keyframes stat-critical {
+  0%, 100% { box-shadow: 0 0 2px rgba(255,179,0,0.4); }
+  50%      { box-shadow: 0 0 8px rgba(255,179,0,0.9); }
 }
 
 .stat-text-row {
@@ -918,6 +970,267 @@
   font-size: 9px;
   letter-spacing: 1px;
   color: var(--green-dim);
+}
+
+#opord-input-zone {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opord-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.opord-field-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--green-dim);
+}
+
+.opord-field textarea {
+  background: var(--panel-bg);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 8px 12px;
+  resize: vertical;
+  min-height: 52px;
+  outline: none;
+  caret-color: var(--green);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.opord-field textarea::placeholder {
+  color: var(--green-dark);
+}
+
+.opord-field textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(var(--rgb), 0.15);
+}
+
+#opord-generate-btn {
+  align-self: flex-end;
+  background: transparent;
+  border: 1px solid var(--green-dim);
+  color: var(--green-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  margin-top: 4px;
+}
+
+#opord-generate-btn:hover {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
+}
+
+#opord-export-bar {
+  display: none;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.opord-export-btn {
+  background: transparent;
+  border: 1px solid var(--green-dim);
+  color: var(--green-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 4px 14px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.opord-export-btn:hover {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
+}
+
+.opord-answer-field {
+  margin-bottom: 14px;
+}
+
+.opord-answer-heading {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+
+.opord-answer-body {
+  font-size: 12px;
+  color: var(--green);
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
+.opord-answer-notes {
+  font-size: 10px;
+  color: var(--green-dim);
+  font-style: italic;
+  padding-left: 10px;
+  border-left: 1px solid var(--green-dim);
+}
+
+/* ── PACE input zone ── */
+#pace-input-zone {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pace-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr 1fr 1fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.pace-row-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--green);
+  padding-bottom: 8px;
+}
+
+.pace-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pace-field-label {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--green-dim);
+}
+
+.pace-field input {
+  background: var(--panel-bg);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 7px 10px;
+  outline: none;
+  caret-color: var(--green);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pace-field input::placeholder {
+  color: var(--green-dark);
+}
+
+.pace-field input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(var(--rgb), 0.15);
+}
+
+#pace-check-btn {
+  align-self: flex-end;
+  background: transparent;
+  border: 1px solid var(--green-dim);
+  color: var(--green-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  margin-top: 4px;
+}
+
+#pace-check-btn:hover {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
+}
+
+@media (max-width: 1280px) {
+  #app { padding: 0 24px; }
+  .menu-item { width: 180px; }
+}
+
+#universal-query-zone {
+  padding: 14px 0;
+  border-top: 1px solid var(--green-dim);
+  flex-shrink: 0;
+}
+
+#universal-query-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--green-dim);
+  padding: 10px 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+#universal-query-bar:focus-within {
+  border-color: var(--green);
+  animation: input-breathe 2.8s ease-in-out infinite;
+}
+
+#universal-query-prompt {
+  color: var(--green);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+#universal-query-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 1px;
+  caret-color: var(--green);
+}
+
+#universal-query-input::placeholder {
+  color: var(--green-dim);
+}
+
+#universal-query-submit {
+  background: transparent;
+  border: 1px solid var(--green-dim);
+  color: var(--green-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+#universal-query-submit:hover {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
+}
+
+#universal-query-hint {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--green-dark);
+  margin-top: 6px;
+  padding-left: 2px;
 }
 </style>
 </head>
@@ -1128,6 +1441,7 @@
         <option value="mgrs-to-ll">MGRS → LAT/LON</option>
         <option value="ll-to-mgrs">LAT/LON → MGRS</option>
         <option value="dist-bearing">DISTANCE &amp; BEARING</option>
+        <option value="zone-square">ZONE / SQUARE BREAKDOWN</option>
       </select>
       <div id="tool-input-bar">
         <span id="tool-input-prompt">▶</span>
@@ -1149,6 +1463,100 @@
       </div>
     </div>
 
+    <!-- OPORD input zone — shown only for opord tool -->
+    <div id="opord-input-zone">
+      <div class="opord-field">
+        <div class="opord-field-label">1 — SITUATION</div>
+        <textarea id="opord-situation" placeholder="Describe the operational environment, enemy forces, and friendly forces..."></textarea>
+      </div>
+      <div class="opord-field">
+        <div class="opord-field-label">2 — MISSION</div>
+        <textarea id="opord-mission" placeholder="State the unit's task and purpose — who, what, when, where, why..."></textarea>
+      </div>
+      <div class="opord-field">
+        <div class="opord-field-label">3 — EXECUTION</div>
+        <textarea id="opord-execution" placeholder="Commander's intent, scheme of maneuver, tasks to subordinate units..."></textarea>
+      </div>
+      <div class="opord-field">
+        <div class="opord-field-label">4 — SUSTAINMENT</div>
+        <textarea id="opord-sustainment" placeholder="Logistics, supply, medical, maintenance support..."></textarea>
+      </div>
+      <div class="opord-field">
+        <div class="opord-field-label">5 — COMMAND AND SIGNAL</div>
+        <textarea id="opord-command-signal" placeholder="Command relationships, succession of command, signal plan..."></textarea>
+      </div>
+      <button id="opord-generate-btn">GENERATE</button>
+    </div>
+
+    <!-- PACE input zone — shown only for pace tool -->
+    <div id="pace-input-zone">
+      <div class="pace-row">
+        <div class="pace-row-label">PRIMARY</div>
+        <div class="pace-field">
+          <div class="pace-field-label">TRANSPORT</div>
+          <input id="pace-primary-transport" type="text" placeholder="FM Radio">
+        </div>
+        <div class="pace-field">
+          <div class="pace-field-label">METHOD</div>
+          <input id="pace-primary-method" type="text" placeholder="Company Command Net">
+        </div>
+        <div class="pace-field">
+          <div class="pace-field-label">FREQ / CHANNEL</div>
+          <input id="pace-primary-freq" type="text" placeholder="38.150 MHz">
+        </div>
+        <div class="pace-field">
+          <div class="pace-field-label">CALLSIGN</div>
+          <input id="pace-primary-callsign" type="text" placeholder="TALON-6">
+        </div>
+      </div>
+      <div class="pace-row">
+        <div class="pace-row-label">ALTERNATE</div>
+        <div class="pace-field">
+          <input id="pace-alternate-transport" type="text" placeholder="Satellite">
+        </div>
+        <div class="pace-field">
+          <input id="pace-alternate-method" type="text" placeholder="TACSAT Net Bravo">
+        </div>
+        <div class="pace-field">
+          <input id="pace-alternate-freq" type="text" placeholder="SATCOM CH 4">
+        </div>
+        <div class="pace-field">
+          <input id="pace-alternate-callsign" type="text" placeholder="TALON-6 ALT">
+        </div>
+      </div>
+      <div class="pace-row">
+        <div class="pace-row-label">CONTINGENCY</div>
+        <div class="pace-field">
+          <input id="pace-contingency-transport" type="text" placeholder="Wire/Landline">
+        </div>
+        <div class="pace-field">
+          <input id="pace-contingency-method" type="text" placeholder="Field Phone Line 2">
+        </div>
+        <div class="pace-field">
+          <input id="pace-contingency-freq" type="text" placeholder="N/A">
+        </div>
+        <div class="pace-field">
+          <input id="pace-contingency-callsign" type="text" placeholder="N/A">
+        </div>
+      </div>
+      <div class="pace-row">
+        <div class="pace-row-label">EMERGENCY</div>
+        <div class="pace-field">
+          <input id="pace-emergency-transport" type="text" placeholder="Visual Signal">
+        </div>
+        <div class="pace-field">
+          <input id="pace-emergency-method" type="text" placeholder="Pyrotechnic — Red Star Cluster">
+        </div>
+        <div class="pace-field">
+          <input id="pace-emergency-freq" type="text" placeholder="N/A">
+        </div>
+        <div class="pace-field">
+          <input id="pace-emergency-callsign" type="text" placeholder="N/A">
+        </div>
+      </div>
+      <button id="pace-check-btn">CHECK REDUNDANCY</button>
+    </div>
+
     <div id="tool-hint">ENTER to submit · ESC to clear · ← BACK to dashboard</div>
   </div>
 
@@ -1158,8 +1566,22 @@
     <div id="tool-response-area">
       <div id="tool-routed-tag"></div>
       <div id="tool-answer"></div>
+      <div id="opord-export-bar">
+        <button class="opord-export-btn" id="opord-export-docx">EXPORT DOCX</button>
+        <button class="opord-export-btn" id="opord-export-pdf">EXPORT PDF</button>
+      </div>
     </div>
     <div id="tool-error"></div>
+  </div>
+
+  <!-- Universal navigation bar — jump to any tool from anywhere -->
+  <div id="universal-query-zone">
+    <div id="universal-query-bar">
+      <span id="universal-query-prompt">▶</span>
+      <input id="universal-query-input" type="text" placeholder="Jump to another tool — type any query..." autocomplete="off" spellcheck="false">
+      <button id="universal-query-submit">SEND</button>
+    </div>
+    <div id="universal-query-hint">ENTER to route to matching tool · auto-routes like the dashboard bar</div>
   </div>
 
 </div><!-- end #view-tool -->
@@ -1284,9 +1706,29 @@
       d.style.background = hex;
       d.style.boxShadow = `0 0 6px ${hex}`;
     });
+
+    // Persist theme choice
+    localStorage.setItem('mephisto-color-green', hex);
+    localStorage.setItem('mephisto-color-dim', dim);
+    localStorage.setItem('mephisto-color-dark', dark);
   }
 
-  applyColor('#00ff41', '#00aa2a', '#003a0f');
+  const savedGreen = localStorage.getItem('mephisto-color-green');
+  const savedDim = localStorage.getItem('mephisto-color-dim');
+  const savedDark = localStorage.getItem('mephisto-color-dark');
+
+  if (savedGreen && savedDim && savedDark) {
+    applyColor(savedGreen, savedDim, savedDark);
+  } else {
+    applyColor('#00ff41', '#00aa2a', '#003a0f');
+  }
+
+  document.querySelectorAll('.color-swatch').forEach(swatch => {
+    swatch.classList.remove('active');
+    if (swatch.dataset.green === (savedGreen || '#00ff41')) {
+      swatch.classList.add('active');
+    }
+  });
 
   // ── Color changer ──
   document.querySelectorAll('.color-swatch').forEach(swatch => {
@@ -1350,6 +1792,8 @@
   // Client-side keyword classifier — mirrors router.py
   function routeQuery(text) {
     const t = text.toLowerCase();
+    if (/\b(distance|bearing)\b/.test(t)) return 'mgrs';
+    if (/\b(zone|square|breakdown)\b/.test(t)) return 'mgrs';
     if (/\b(mgrs|grid|coordinate)\b/.test(t)) return 'mgrs';
     if (/\b(pace|comms)\b/.test(t)) return 'pace';
     if (/\b(opord|operations order|fragmentary)\b/.test(t)) return 'opord';
@@ -1397,12 +1841,33 @@
     document.getElementById('tool-answer').textContent = '';
 
     const isMGRS = toolId === 'mgrs';
+    const isOPORD = toolId === 'opord';
+    const isPACE = toolId === 'pace';
     document.getElementById('mgrs-mode-zone').style.display = isMGRS ? 'flex' : 'none';
-    document.getElementById('normal-input-bar').style.display = isMGRS ? 'none' : 'block';
+    document.getElementById('normal-input-bar').style.display = (!isMGRS && !isOPORD && !isPACE) ? 'block' : 'none';
+    document.getElementById('opord-input-zone').style.display = isOPORD ? 'flex' : 'none';
+    document.getElementById('pace-input-zone').style.display = isPACE ? 'flex' : 'none';
+    document.getElementById('opord-export-bar').style.display = 'none';
 
     if (isMGRS) {
+      if (query) {
+        const t = query.toLowerCase();
+        if (/\b(distance|bearing)\b/.test(t)) {
+          document.getElementById('mgrs-mode-select').value = 'dist-bearing';
+        } else if (/\b(zone|square|breakdown)\b/.test(t)) {
+          document.getElementById('mgrs-mode-select').value = 'zone-square';
+        } else if (/\d+\.\d+,\s?-?\d+\.\d+/.test(query)) {
+          document.getElementById('mgrs-mode-select').value = 'll-to-mgrs';
+        } else {
+          document.getElementById('mgrs-mode-select').value = 'mgrs-to-ll';
+        }
+      }
       updateMGRSMode();
       document.getElementById('tool-input').focus();
+    } else if (isOPORD) {
+      document.getElementById('opord-situation').focus();
+    } else if (isPACE) {
+      prefillPACE();
     } else {
       const normalInput = document.getElementById('tool-input-normal');
       if (query) {
@@ -1447,6 +1912,10 @@
       input1.placeholder = 'First grid — e.g. 38SMB 12345 67890';
       bar2.style.display = 'flex';
       hint.textContent = 'Fill both grids then SEND · ESC to clear · ← BACK to dashboard';
+    } else if (mode === 'zone-square') {
+      input1.placeholder = 'Enter MGRS grid — e.g. 38SMB 12345 67890';
+      bar2.style.display = 'none';
+      hint.textContent = 'ENTER to submit · ESC to clear · ← BACK to dashboard';
     }
   }
 
@@ -1465,14 +1934,17 @@
     if (mode === 'mgrs-to-ll') queryStr = `convert ${val1} to lat lon`;
     else if (mode === 'll-to-mgrs') queryStr = `convert ${val1} to mgrs`;
     else if (mode === 'dist-bearing') queryStr = `distance from ${val1} to ${val2}`;
+    else if (mode === 'zone-square') queryStr = `what zone and square is ${val1}`;
 
     const processing = document.getElementById('tool-processing');
     const responseArea = document.getElementById('tool-response-area');
     const errorEl = document.getElementById('tool-error');
+    const submitBtn = document.getElementById('tool-submit-btn');
 
     processing.style.display = 'block';
     responseArea.style.display = 'none';
     errorEl.style.display = 'none';
+    submitBtn.classList.add('btn-querying');
 
     try {
       const res = await fetch('/query', {
@@ -1491,6 +1963,8 @@
       processing.style.display = 'none';
       errorEl.textContent = '// ERROR: ' + err.message;
       errorEl.style.display = 'block';
+    } finally {
+      submitBtn.classList.remove('btn-querying');
     }
   }
 
@@ -1503,10 +1977,12 @@
     const processing = document.getElementById('tool-processing');
     const responseArea = document.getElementById('tool-response-area');
     const errorEl = document.getElementById('tool-error');
+    const submitBtn = document.getElementById('tool-submit-btn-normal');
 
     processing.style.display = 'block';
     responseArea.style.display = 'none';
     errorEl.style.display = 'none';
+    submitBtn.classList.add('btn-querying');
 
     try {
       const res = await fetch('/query', {
@@ -1525,6 +2001,8 @@
       processing.style.display = 'none';
       errorEl.textContent = '// ERROR: ' + err.message;
       errorEl.style.display = 'block';
+    } finally {
+      submitBtn.classList.remove('btn-querying');
     }
   }
 
@@ -1745,6 +2223,178 @@
   }
 
   initStats();
+
+  // ── OPORD Builder ──
+  let lastOpordResponse = null;
+
+  async function submitOPORD() {
+    const situation     = document.getElementById('opord-situation').value.trim();
+    const mission       = document.getElementById('opord-mission').value.trim();
+    const execution     = document.getElementById('opord-execution').value.trim();
+    const sustainment   = document.getElementById('opord-sustainment').value.trim();
+    const command_and_signal = document.getElementById('opord-command-signal').value.trim();
+
+    const processing  = document.getElementById('tool-processing');
+    const responseArea = document.getElementById('tool-response-area');
+    const errorEl     = document.getElementById('tool-error');
+    const generateBtn = document.getElementById('opord-generate-btn');
+
+    processing.style.display = 'block';
+    responseArea.style.display = 'none';
+    errorEl.style.display = 'none';
+    generateBtn.textContent = 'GENERATING...';
+    generateBtn.disabled = true;
+
+    try {
+      const res = await fetch('/opord', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ situation, mission, execution, sustainment, command_and_signal })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      lastOpordResponse = data;
+
+      const LABELS = {
+        situation: '1 — SITUATION',
+        mission: '2 — MISSION',
+        execution: '3 — EXECUTION',
+        sustainment: '4 — SUSTAINMENT',
+        command_and_signal: '5 — COMMAND AND SIGNAL'
+      };
+
+      let html = '';
+      for (const [field, label] of Object.entries(LABELS)) {
+        const entry = data[field] || {};
+        if (!entry.analyst_text) continue;
+        html += `<div class="opord-answer-field">`;
+        html += `<div class="opord-answer-heading">${label}</div>`;
+        html += `<div class="opord-answer-body">${entry.analyst_text.replace(/\n/g, '<br>')}</div>`;
+        if (entry.doctrine_notes && entry.doctrine_notes !== 'No additional considerations.') {
+          html += `<div class="opord-answer-notes">${entry.doctrine_notes}</div>`;
+        }
+        html += `</div>`;
+      }
+
+      processing.style.display = 'none';
+      document.getElementById('tool-routed-tag').textContent = '[opord_builder]';
+      document.getElementById('tool-answer').innerHTML = html;
+      document.getElementById('opord-export-bar').style.display = 'flex';
+      responseArea.style.display = 'block';
+    } catch (err) {
+      processing.style.display = 'none';
+      errorEl.textContent = '// ERROR: ' + err.message;
+      errorEl.style.display = 'block';
+    } finally {
+      generateBtn.textContent = 'GENERATE';
+      generateBtn.disabled = false;
+    }
+  }
+
+  const PACE_TIERS = ['primary', 'alternate', 'contingency', 'emergency'];
+  const PACE_FIELDS = ['transport', 'method', 'freq', 'callsign'];
+
+  async function prefillPACE() {
+    try {
+      const res = await fetch('/pace/defaults');
+      if (!res.ok) return;
+      const data = await res.json();
+      for (const tier of PACE_TIERS) {
+        for (const field of PACE_FIELDS) {
+          const el = document.getElementById(`pace-${tier}-${field}`);
+          if (el && data[tier]) el.value = data[tier][field] || '';
+        }
+      }
+    } catch (_) {}
+  }
+
+  async function checkPACERedundancy() {
+    const pace = {};
+    for (const tier of PACE_TIERS) {
+      pace[tier] = {};
+      for (const field of PACE_FIELDS) {
+        const el = document.getElementById(`pace-${tier}-${field}`);
+        pace[tier][field] = el ? el.value.trim() : '';
+      }
+    }
+
+    const processing  = document.getElementById('tool-processing');
+    const responseArea = document.getElementById('tool-response-area');
+    const errorEl     = document.getElementById('tool-error');
+    const checkBtn    = document.getElementById('pace-check-btn');
+
+    processing.style.display = 'block';
+    responseArea.style.display = 'none';
+    errorEl.style.display = 'none';
+    checkBtn.textContent = 'CHECKING...';
+    checkBtn.disabled = true;
+
+    try {
+      const res = await fetch('/pace/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pace)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      processing.style.display = 'none';
+      document.getElementById('tool-routed-tag').textContent = '[pace_plan]';
+      document.getElementById('tool-answer').innerHTML = data.assessment.replace(/\n/g, '<br>');
+      responseArea.style.display = 'block';
+    } catch (err) {
+      processing.style.display = 'none';
+      errorEl.textContent = '// ERROR: ' + err.message;
+      errorEl.style.display = 'block';
+    } finally {
+      checkBtn.textContent = 'CHECK REDUNDANCY';
+      checkBtn.disabled = false;
+    }
+  }
+
+  async function exportOPORD(format) {
+    if (!lastOpordResponse) return;
+    try {
+      const res = await fetch(`/export/opord/${format}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lastOpordResponse)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = format === 'docx' ? 'OPORD.docx' : 'OPORD.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// EXPORT ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
+  document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
+  document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);
+  document.getElementById('opord-export-docx').addEventListener('click', () => exportOPORD('docx'));
+  document.getElementById('opord-export-pdf').addEventListener('click', () => exportOPORD('pdf'));
+
+  function handleUniversalQuery() {
+    const input = document.getElementById('universal-query-input');
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = '';
+    const tool = routeQuery(val);
+    navigateTo(tool, val);
+  }
+
+  document.getElementById('universal-query-submit').addEventListener('click', handleUniversalQuery);
+  document.getElementById('universal-query-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleUniversalQuery();
+    if (e.key === 'Escape') document.getElementById('universal-query-input').value = '';
+  });
 </script>
 </body>
 </html>

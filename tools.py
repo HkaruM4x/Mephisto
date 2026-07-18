@@ -3,7 +3,7 @@ import faiss
 import numpy as np
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
-LANGUAGE_MODEL = 'qwen2.5:3b'
+LANGUAGE_MODEL = 'qwen2.5:7b-instruct'
 VECTOR_DIM = 768
 
 CHUNKS = []
@@ -96,6 +96,154 @@ def mgrs_convert(query: str) -> str:
         )
 
     return "No valid MGRS string or lat/lon pair found. Example inputs:\n  38SMB 12345 67890\n  38.8977, -77.0365"
+
+def distance_bearing(query: str) -> str:
+    import math
+    import mgrs as mgrs_lib
+
+    m = mgrs_lib.MGRS()
+    text = query.upper()
+
+    def haversine_and_bearing(lat1, lon1, lat2, lon2):
+        R_km = 6371.0
+        phi1, phi2 = math.radians(lat1), math.radians(lat2)
+        dphi = math.radians(lat2 - lat1)
+        dlambda = math.radians(lon2 - lon1)
+
+        a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+        distance_km = R_km * c
+        distance_mi = distance_km * 0.621371
+
+        theta = math.atan2(
+            math.sin(dlambda) * math.cos(phi2),
+            math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(dlambda)
+        )
+        bearing = (math.degrees(theta) + 360) % 360
+
+        return distance_km, distance_mi, bearing
+
+    ll_pattern = r'-?\d+\.\d+,\s?-?\d+\.\d+'
+    ll_matches = re.findall(ll_pattern, query)
+
+    points = []
+
+    if len(ll_matches) >= 2:
+        for pair in ll_matches[:2]:
+            lat_str, lon_str = pair.split(",")
+            lat, lon = float(lat_str), float(lon_str.strip())
+            if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+                return "Coordinates out of range. Latitude must be -90 to 90, longitude -180 to 180."
+            points.append((lat, lon))
+    else:
+        mgrs_pattern = r'\d{2}[A-Z][A-Z]{2}\s?\d{5}\s?\d{5}'
+        mgrs_matches = re.findall(mgrs_pattern, text)
+
+        if len(mgrs_matches) >= 2:
+            for raw in mgrs_matches[:2]:
+                raw = raw.replace(" ", "")
+                lat, lon = m.toLatLon(raw.encode())
+                points.append((lat, lon))
+        else:
+            return "Need two points — either two lat/lon pairs or two MGRS grids."
+
+    (lat1, lon1), (lat2, lon2) = points
+    distance_km, distance_mi, bearing = haversine_and_bearing(lat1, lon1, lat2, lon2)
+
+    return (
+        f"Point 1: {round(lat1, 6)}, {round(lon1, 6)}\n"
+        f"Point 2: {round(lat2, 6)}, {round(lon2, 6)}\n\n"
+        f"Distance: {round(distance_km, 2)} km ({round(distance_mi, 2)} mi)\n"
+        f"Initial bearing: {round(bearing, 1)}°\n\n"
+        f"Great-circle distance (haversine, spherical Earth), initial compass bearing from point 1 to point 2."
+    )
+
+
+def grid_overlay(query: str) -> str:
+    import re
+    text = query.upper()
+    pattern = r'(\d{2})([A-Z])([A-Z]{2})\s*(\d+)(?:\s+(\d+))?'
+    match = re.search(pattern, text)
+
+    if not match:
+        return "No valid MGRS grid found. Expected format like: 38SMB 12345 67890"
+
+    zone, band, square, digits1, digits2 = match.groups()
+
+    if digits2 is not None:
+        easting, northing = digits1, digits2
+    else:
+        if len(digits1) % 2 != 0:
+            return f"Malformed coordinate digits: '{digits1}' has an odd length and can't split evenly into easting/northing."
+        half = len(digits1) // 2
+        easting, northing = digits1[:half], digits1[half:]
+
+    if len(easting) != len(northing):
+        return f"Invalid grid: easting ({easting}) and northing ({northing}) must have equal digit counts."
+
+    if len(easting) > 5:
+        return f"Invalid grid: {len(easting)}-digit easting/northing exceeds maximum MGRS precision (5 digits = 1m)."
+
+    precision_map = {1: "10 km", 2: "1 km", 3: "100 m", 4: "10 m", 5: "1 m"}
+    precision = precision_map.get(len(easting), "unknown")
+
+    return (
+        f"Grid Zone Designator: {zone}{band}\n"
+        f"100,000m Square ID:   {square}\n"
+        f"Easting:              {easting}\n"
+        f"Northing:             {northing}\n"
+        f"Precision:            {precision}\n\n"
+        f"Full grid: {zone}{band}{square} {easting} {northing}"
+    )
+
+
+DEFAULT_PACE = {
+    "primary":     {"transport": "FM Radio",      "method": "Company Command Net",             "freq": "38.150 MHz",  "callsign": "TALON-6"},
+    "alternate":   {"transport": "Satellite",     "method": "TACSAT Net Bravo",                "freq": "SATCOM CH 4", "callsign": "TALON-6 ALT"},
+    "contingency": {"transport": "Wire/Landline", "method": "Field Phone Line 2",              "freq": "N/A",         "callsign": "N/A"},
+    "emergency":   {"transport": "Visual Signal", "method": "Pyrotechnic — Red Star Cluster",  "freq": "N/A",         "callsign": "N/A"},
+}
+
+
+def check_pace_redundancy(pace_data: dict) -> str:
+    transports = {tier: data.get("transport", "").strip() for tier, data in pace_data.items()}
+    seen = {}
+    conflicts = []
+    for tier, transport in transports.items():
+        if not transport:
+            continue
+        key = transport.lower()
+        if key in seen:
+            conflicts.append(f"{tier.capitalize()} and {seen[key].capitalize()} both use {transport} — no transport diversity, a single failure could take out both.")
+        else:
+            seen[key] = tier
+
+    # No conflicts found — skip the LLM entirely, nothing for it to explain.
+    # This is the core fix: never give the model a chance to invent a problem
+    # when the rule-based check found none.
+    if not conflicts:
+        used = ", ".join(sorted(set(t for t in transports.values() if t)))
+        return f"No transport conflicts detected. All tiers use distinct methods ({used}), providing independent failure paths across Primary, Alternate, Contingency, and Emergency."
+
+    # Conflicts exist — this is the only case where the model adds real value,
+    # explaining the specific detected conflict(s) in doctrine-grounded language.
+    context = retrieve("spectrum management frequency diversity redundancy", top_n=3)
+    doctrine_blurb = "\n\n".join(f"[{c['source']} > {c['section']}]\n{c['text']}" for c, _ in context)
+
+    prompt = f"""Doctrine context:
+{doctrine_blurb}
+
+PACE plan transports: {transports}
+Detected conflicts: {conflicts}
+
+In 2-3 sentences, explain the redundancy risk posed by these specific conflicts, grounded in the doctrine context. Do not mention any tier not listed in the conflicts above."""
+
+    try:
+        response = ollama.chat(model=LANGUAGE_MODEL, messages=[{'role': 'user', 'content': prompt}])
+        return response['message']['content']
+    except Exception:
+        return "(model unavailable) Rule-based check found: " + " ".join(conflicts)
+
 
 def generate_pace(query: str) -> str:
     return "generate_pace placeholder"
