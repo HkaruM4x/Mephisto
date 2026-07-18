@@ -116,11 +116,28 @@ if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
     build_db()
 
 from agent import run_mephisto  # noqa: E402 — intentional late import
+from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy  # noqa: E402
+import tempfile
 
 
 # ── Flask app ─────────────────────────────────────────────────────────────────
 
 app = Flask(__name__)
+
+import psutil, time, socket
+START_TIME = time.time()
+
+@app.route('/api/stats')
+def stats():
+    cpu = psutil.cpu_percent(interval=0.2)
+    mem = psutil.virtual_memory().percent
+    temp = None
+    try:
+        with open('/sys/class/thermal/thermal_zone0/temp') as f:
+            temp = int(f.read().strip()) / 1000.0
+    except:
+        pass
+    return { 'cpu': cpu, 'mem': mem, 'temp': temp, 'uptime': time.time() - START_TIME, 'host': socket.gethostname() }
 
 
 @app.route('/')
@@ -136,6 +153,159 @@ def query():
         return jsonify({'error': 'empty query'}), 400
     result = run_mephisto(q)
     return jsonify(result)
+
+
+OPORD_FIELDS = ['situation', 'mission', 'execution', 'sustainment', 'command_and_signal']
+
+def _build_opord_field(field_name, analyst_text):
+    """Retrieve doctrine context and generate doctrinal notes for one OPORD field."""
+    if not analyst_text or not analyst_text.strip():
+        return {'analyst_text': '', 'doctrine_notes': '', 'sources': []}
+
+    results = retrieve(analyst_text, top_n=3)
+    sources = [chunk['source'] for chunk, _ in results]
+    context = '\n\n'.join(
+        f"[{chunk['source']} > {chunk['section']}]\n{chunk['text']}"
+        for chunk, _ in results
+    )
+
+    prompt = (
+        f"You are a military doctrine advisor reviewing the {field_name.upper().replace('_', ' ')} "
+        f"paragraph of an Operations Order.\n\n"
+        f"Doctrine extracts:\n{context}\n\n"
+        f"Analyst text:\n{analyst_text}\n\n"
+        f"Provide 1-2 sentences of doctrinal considerations relevant to the analyst's text. "
+        f"If none apply, reply exactly: No additional considerations."
+    )
+    try:
+        resp = ollama.chat(
+            model=LANGUAGE_MODEL,
+            messages=[{'role': 'user', 'content': prompt}]
+        )
+        notes = resp['message']['content'].strip()
+    except Exception:
+        notes = f"(model unavailable — top doctrine match: {results[0][0]['section']})" if results else "(model unavailable)"
+
+    return {'analyst_text': analyst_text.strip(), 'doctrine_notes': notes, 'sources': sources}
+
+
+def _parse_opord_body(data):
+    """Extract and validate the 5 OPORD fields from a request JSON body."""
+    return {f: data.get(f, '') for f in OPORD_FIELDS}
+
+
+@app.route('/opord', methods=['POST'])
+def opord():
+    data = request.get_json(silent=True) or {}
+    fields = _parse_opord_body(data)
+    result = {f: _build_opord_field(f, fields[f]) for f in OPORD_FIELDS}
+    return jsonify(result)
+
+
+@app.route('/export/opord/docx', methods=['POST'])
+def export_opord_docx():
+    from docx import Document
+    from docx.shared import Pt
+
+    data = request.get_json(silent=True) or {}
+    fields = _parse_opord_body(data)
+
+    doc = Document()
+    doc.add_heading('OPERATIONS ORDER', 0)
+
+    for field in OPORD_FIELDS:
+        entry = data.get(field, {})
+        analyst_text = entry.get('analyst_text', '') if isinstance(entry, dict) else str(entry)
+        doctrine_notes = entry.get('doctrine_notes', '') if isinstance(entry, dict) else ''
+
+        doc.add_heading(field.upper().replace('_', ' '), level=1)
+
+        if analyst_text:
+            doc.add_paragraph(analyst_text)
+        else:
+            p = doc.add_paragraph('(not provided)')
+            p.runs[0].italic = True
+
+        if doctrine_notes and doctrine_notes != 'No additional considerations.':
+            p = doc.add_paragraph(f'Doctrine: {doctrine_notes}')
+            p.runs[0].italic = True
+            p.runs[0].font.size = Pt(9)
+
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix='.docx')
+    tmp.close()
+    doc.save(tmp.name)
+
+    try:
+        return send_file(tmp.name, as_attachment=True, download_name='OPORD.docx',
+                         mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except Exception:
+            pass
+
+
+@app.route('/export/opord/pdf', methods=['POST'])
+def export_opord_pdf():
+    from reportlab.lib.pagesizes import LETTER
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import inch
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.lib import colors
+
+    data = request.get_json(silent=True) or {}
+    fields = _parse_opord_body(data)
+
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix='.pdf')
+    tmp.close()
+
+    styles = getSampleStyleSheet()
+    heading0 = ParagraphStyle('H0', parent=styles['Heading1'], fontSize=16, spaceAfter=12)
+    heading1 = ParagraphStyle('H1', parent=styles['Heading2'], fontSize=12, spaceAfter=6)
+    body = ParagraphStyle('Body', parent=styles['Normal'], fontSize=10, spaceAfter=6)
+    note = ParagraphStyle('Note', parent=styles['Normal'], fontSize=8,
+                          textColor=colors.grey, leftIndent=12, spaceAfter=10)
+
+    doc = SimpleDocTemplate(tmp.name, pagesize=LETTER,
+                            leftMargin=inch, rightMargin=inch,
+                            topMargin=inch, bottomMargin=inch)
+    story = [Paragraph('OPERATIONS ORDER', heading0)]
+
+    for field in OPORD_FIELDS:
+        entry = data.get(field, {})
+        analyst_text = entry.get('analyst_text', '') if isinstance(entry, dict) else str(entry)
+        doctrine_notes = entry.get('doctrine_notes', '') if isinstance(entry, dict) else ''
+
+        story.append(Paragraph(field.upper().replace('_', ' '), heading1))
+        story.append(Paragraph(analyst_text or '(not provided)', body))
+
+        if doctrine_notes and doctrine_notes != 'No additional considerations.':
+            story.append(Paragraph(f'Doctrine: {doctrine_notes}', note))
+
+        story.append(Spacer(1, 0.1 * inch))
+
+    doc.build(story)
+
+    try:
+        return send_file(tmp.name, as_attachment=True, download_name='OPORD.pdf',
+                         mimetype='application/pdf')
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except Exception:
+            pass
+
+
+@app.route('/pace/defaults')
+def pace_defaults():
+    return jsonify(DEFAULT_PACE)
+
+
+@app.route('/pace/check', methods=['POST'])
+def pace_check():
+    data = request.get_json(silent=True) or {}
+    assessment = check_pace_redundancy(data)
+    return jsonify({'assessment': assessment})
 
 
 if __name__ == '__main__':

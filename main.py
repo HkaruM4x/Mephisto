@@ -8,7 +8,7 @@ from collections import Counter
 from agent import run_mephisto
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
-LANGUAGE_MODEL = 'qwen2.5:3b'
+LANGUAGE_MODEL = 'qwen2.5:7b-instruct'
 VECTOR_DIM = 768
 
 CHUNKS = []  # text only, parallel to FAISS index
