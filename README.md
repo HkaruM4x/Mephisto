@@ -1,6 +1,6 @@
 # Mephisto
 
-![Mephistopheles](https://upload.wikimedia.org/wikipedia/commons/0/02/Eug%C3%A8ne_Delacroix%2C_Mephistopheles_in_the_Air%2C_1828%2C_NGA_79166.jpg)
+![Mephisto](mephisto.png)
 
 A local RAG (Retrieval-Augmented Generation) military AI agent with a terminal-style tactical dashboard. No cloud. No API keys. Everything runs on your machine via Ollama.
 
