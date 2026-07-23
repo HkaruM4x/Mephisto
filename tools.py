@@ -8,6 +8,10 @@ VECTOR_DIM = 768
 
 CHUNKS = []
 INDEX = faiss.IndexFlatIP(VECTOR_DIM)
+INGESTED_REPORTS = []
+
+RELIABILITY_ORDER = "ABCDEF"
+CREDIBILITY_ORDER = "123456"
 DB_FILE = '/Users/hk/Bigproject/vector_db.json'
 FAISS_FILE = '/Users/hk/Bigproject/vector_db.faiss'
 import re
@@ -243,6 +247,63 @@ In 2-3 sentences, explain the redundancy risk posed by these specific conflicts,
         return response['message']['content']
     except Exception:
         return "(model unavailable) Rule-based check found: " + " ".join(conflicts)
+
+
+def ingest_report(text: str, reliability: str, credibility: str) -> dict:
+    report_id = f"report_{len(INGESTED_REPORTS) + 1}"
+    report = {
+        "id": report_id,
+        "text": text.strip(),
+        "reliability": reliability.strip().upper(),
+        "credibility": credibility.strip(),
+    }
+    INGESTED_REPORTS.append(report)
+    return {"id": report_id, "count": len(INGESTED_REPORTS)}
+
+
+def fuse_reports() -> list:
+    if not INGESTED_REPORTS:
+        return []
+
+    reports_blob = "\n\n".join(f"[{r['id']}]\n{r['text']}" for r in INGESTED_REPORTS)
+    prompt = f"""Intel reports:
+{reports_blob}
+
+Identify distinct assessments across these reports. Group reports that support the same assessment together. Use this exact format:
+###ASSESSMENT###
+<one-sentence assessment>
+###SUPPORTING_REPORTS###
+<comma-separated report IDs>
+"""
+    try:
+        response = ollama.chat(model=LANGUAGE_MODEL, messages=[{'role': 'user', 'content': prompt}])
+        raw = response['message']['content']
+    except Exception:
+        raw = "\n".join(f"###ASSESSMENT###\n{r['text']}\n###SUPPORTING_REPORTS###\n{r['id']}" for r in INGESTED_REPORTS)
+
+    return _parse_and_score(raw)
+
+
+def _parse_and_score(raw: str) -> list:
+    blocks = raw.split("###ASSESSMENT###")[1:]
+    results = []
+    for block in blocks:
+        parts = block.split("###SUPPORTING_REPORTS###")
+        if len(parts) != 2:
+            continue
+        assessment_text = parts[0].strip()
+        ids = [i.strip() for i in parts[1].strip().split(",") if i.strip()]
+        supporting = [r for r in INGESTED_REPORTS if r['id'] in ids]
+        if not supporting:
+            continue
+        worst_reliability = max(supporting, key=lambda r: RELIABILITY_ORDER.index(r['reliability']))['reliability']
+        worst_credibility = max(supporting, key=lambda r: CREDIBILITY_ORDER.index(r['credibility']))['credibility']
+        results.append({
+            "assessment": assessment_text,
+            "supporting_reports": ids,
+            "confidence": f"{worst_reliability}{worst_credibility}",
+        })
+    return results
 
 
 def generate_pace(query: str) -> str:

@@ -1159,6 +1159,132 @@
   box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
 }
 
+/* ── Intel Fusion input zone ── */
+#intel-input-zone {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#intel-input-zone textarea {
+  background: var(--panel-bg);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 8px 12px;
+  resize: vertical;
+  min-height: 80px;
+  outline: none;
+  caret-color: var(--green);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+#intel-input-zone textarea::placeholder {
+  color: var(--green-dark);
+}
+
+#intel-input-zone textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(var(--rgb), 0.15);
+}
+
+.intel-rating-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.intel-rating-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.intel-rating-label {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--green-dim);
+}
+
+.intel-rating-field select {
+  background: var(--panel-bg);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 6px 10px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.intel-rating-field select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(var(--rgb), 0.15);
+}
+
+.intel-btn-row {
+  display: flex;
+  gap: 10px;
+}
+
+.intel-btn {
+  background: transparent;
+  border: 1px solid var(--green-dim);
+  color: var(--green-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.intel-btn:hover {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
+}
+
+#intel-report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.intel-report-entry {
+  display: flex;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--green-dim);
+  padding: 4px 8px;
+  border-left: 1px solid var(--green-dim);
+}
+
+.intel-report-id {
+  color: var(--green);
+  flex-shrink: 0;
+  min-width: 70px;
+}
+
+.intel-report-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intel-report-rating {
+  flex-shrink: 0;
+  color: var(--green);
+  margin-left: auto;
+}
+
 @media (max-width: 1280px) {
   #app { padding: 0 24px; }
   .menu-item { width: 180px; }
@@ -1486,6 +1612,41 @@
         <textarea id="opord-command-signal" placeholder="Command relationships, succession of command, signal plan..."></textarea>
       </div>
       <button id="opord-generate-btn">GENERATE</button>
+    </div>
+
+    <!-- Intel Fusion input zone — shown only for intel tool -->
+    <div id="intel-input-zone">
+      <textarea id="intel-report-text" placeholder="Paste intel report text here..."></textarea>
+      <div class="intel-rating-row">
+        <div class="intel-rating-field">
+          <div class="intel-rating-label">RELIABILITY (A–F)</div>
+          <select id="intel-reliability">
+            <option value="A">A — Completely Reliable</option>
+            <option value="B">B — Usually Reliable</option>
+            <option value="C" selected>C — Fairly Reliable</option>
+            <option value="D">D — Not Usually Reliable</option>
+            <option value="E">E — Unreliable</option>
+            <option value="F">F — Cannot Be Judged</option>
+          </select>
+        </div>
+        <div class="intel-rating-field">
+          <div class="intel-rating-label">CREDIBILITY (1–6)</div>
+          <select id="intel-credibility">
+            <option value="1">1 — Confirmed</option>
+            <option value="2">2 — Probably True</option>
+            <option value="3" selected>3 — Possibly True</option>
+            <option value="4">4 — Doubtful</option>
+            <option value="5">5 — Improbable</option>
+            <option value="6">6 — Cannot Be Judged</option>
+          </select>
+        </div>
+        <button class="intel-btn" id="intel-ingest-btn">INGEST REPORT</button>
+      </div>
+      <div id="intel-report-list"></div>
+      <div class="intel-btn-row">
+        <button class="intel-btn" id="intel-fuse-btn">FUSE REPORTS</button>
+        <button class="intel-btn" id="intel-clear-btn">CLEAR ALL</button>
+      </div>
     </div>
 
     <!-- PACE input zone — shown only for pace tool -->
@@ -1843,10 +2004,12 @@
     const isMGRS = toolId === 'mgrs';
     const isOPORD = toolId === 'opord';
     const isPACE = toolId === 'pace';
+    const isIntel = toolId === 'intel';
     document.getElementById('mgrs-mode-zone').style.display = isMGRS ? 'flex' : 'none';
-    document.getElementById('normal-input-bar').style.display = (!isMGRS && !isOPORD && !isPACE) ? 'block' : 'none';
+    document.getElementById('normal-input-bar').style.display = (!isMGRS && !isOPORD && !isPACE && !isIntel) ? 'block' : 'none';
     document.getElementById('opord-input-zone').style.display = isOPORD ? 'flex' : 'none';
     document.getElementById('pace-input-zone').style.display = isPACE ? 'flex' : 'none';
+    document.getElementById('intel-input-zone').style.display = isIntel ? 'flex' : 'none';
     document.getElementById('opord-export-bar').style.display = 'none';
 
     if (isMGRS) {
@@ -1868,6 +2031,8 @@
       document.getElementById('opord-situation').focus();
     } else if (isPACE) {
       prefillPACE();
+    } else if (isIntel) {
+      document.getElementById('intel-report-text').focus();
     } else {
       const normalInput = document.getElementById('tool-input-normal');
       if (query) {
@@ -2375,6 +2540,103 @@
       document.getElementById('tool-error').style.display = 'block';
     }
   }
+
+  // ── Intel Fusion ──
+  async function ingestReport() {
+    const text = document.getElementById('intel-report-text').value.trim();
+    const reliability = document.getElementById('intel-reliability').value;
+    const credibility = document.getElementById('intel-credibility').value;
+    if (!text) return;
+
+    const btn = document.getElementById('intel-ingest-btn');
+    btn.textContent = 'INGESTING...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/intel/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, reliability, credibility })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      const list = document.getElementById('intel-report-list');
+      const entry = document.createElement('div');
+      entry.className = 'intel-report-entry';
+      entry.innerHTML = `<span class="intel-report-id">${data.id}</span><span class="intel-report-preview">${text.substring(0, 80)}${text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${reliability}${credibility}</span>`;
+      list.appendChild(entry);
+
+      document.getElementById('intel-report-text').value = '';
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// INGEST ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    } finally {
+      btn.textContent = 'INGEST REPORT';
+      btn.disabled = false;
+    }
+  }
+
+  async function fuseReports() {
+    const processing = document.getElementById('tool-processing');
+    const responseArea = document.getElementById('tool-response-area');
+    const errorEl = document.getElementById('tool-error');
+    const fuseBtn = document.getElementById('intel-fuse-btn');
+
+    processing.style.display = 'block';
+    responseArea.style.display = 'none';
+    errorEl.style.display = 'none';
+    fuseBtn.textContent = 'FUSING...';
+    fuseBtn.disabled = true;
+
+    try {
+      const res = await fetch('/intel/fuse', { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      let html = '';
+      if (!data.assessments || data.assessments.length === 0) {
+        html = '<span style="color:var(--green-dim)">No reports to fuse. Ingest at least one report first.</span>';
+      } else {
+        for (const a of data.assessments) {
+          html += `<div style="margin-bottom:14px;">`;
+          html += `<div style="font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:4px;">ASSESSMENT &nbsp;<span style="color:var(--green-dim)">[${a.confidence}]</span></div>`;
+          html += `<div style="font-size:12px;color:var(--green);line-height:1.6;">${a.assessment}</div>`;
+          html += `<div style="font-size:10px;color:var(--green-dim);margin-top:4px;">Supporting: ${a.supporting_reports.join(', ')}</div>`;
+          html += `</div>`;
+        }
+      }
+
+      processing.style.display = 'none';
+      document.getElementById('tool-routed-tag').textContent = '[intel_fusion]';
+      document.getElementById('tool-answer').innerHTML = html;
+      responseArea.style.display = 'block';
+    } catch (err) {
+      processing.style.display = 'none';
+      errorEl.textContent = '// FUSE ERROR: ' + err.message;
+      errorEl.style.display = 'block';
+    } finally {
+      fuseBtn.textContent = 'FUSE REPORTS';
+      fuseBtn.disabled = false;
+    }
+  }
+
+  async function clearIntel() {
+    try {
+      const res = await fetch('/intel/clear', { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      document.getElementById('intel-report-list').innerHTML = '';
+      document.getElementById('tool-response-area').style.display = 'none';
+      document.getElementById('tool-error').style.display = 'none';
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// CLEAR ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
+  document.getElementById('intel-ingest-btn').addEventListener('click', ingestReport);
+  document.getElementById('intel-fuse-btn').addEventListener('click', fuseReports);
+  document.getElementById('intel-clear-btn').addEventListener('click', clearIntel);
 
   document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
   document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);
