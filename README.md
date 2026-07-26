@@ -17,9 +17,9 @@ You feed it military doctrine as `.txt` files. It chunks, embeds, and indexes th
 | Component | Tech |
 |---|---|
 | Embedding model | `bge-base-en-v1.5` (768-dim, via Ollama) |
-| Language model | `qwen2.5:3b` (via Ollama) |
+| Language model | `qwen2.5:7b-instruct` (via Ollama) |
 | Vector store | FAISS `IndexFlatIP` (cosine similarity) |
-| Server | Flask (`server.py`) |
+| Server | Flask (`server.py`, port 5001) |
 | Frontend | `mephisto_dashboard.html` — terminal-style tactical UI |
 | Runtime | Python, fully local / airgapped |
 
@@ -29,13 +29,13 @@ You feed it military doctrine as `.txt` files. It chunks, embeds, and indexes th
 
 **1. Install dependencies**
 ```bash
-pip install ollama faiss-cpu numpy flask
+pip install ollama faiss-cpu numpy flask psutil mgrs python-docx reportlab
 ```
 
 **2. Pull the models**
 ```bash
 ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf
-ollama pull qwen2.5:3b
+ollama pull qwen2.5:7b-instruct
 ```
 
 **3. Add your doctrine**
@@ -44,12 +44,16 @@ Drop `.txt` files into the project directory. These become the knowledge base.
 
 **4. Run**
 ```bash
-python main.py        # NiceGUI chat UI
-# or
-python server.py      # Flask API + dashboard
+python server.py      # Flask API + dashboard at http://localhost:5001
 ```
 
 On first run, Mephisto ingests and indexes all `.txt` files. Subsequent runs load the saved index instantly.
+
+**To expand the corpus without a full rebuild:**
+```bash
+python append_docs.py
+```
+Backs up the existing index, embeds only new files, and appends them — existing vectors are never touched.
 
 ---
 
@@ -73,16 +77,32 @@ On first run, Mephisto ingests and indexes all `.txt` files. Subsequent runs loa
 
 ---
 
+## Features
+
+**Doctrine Search** — Retrieves the top-5 most semantically similar doctrine chunks from the vector database and passes them as labeled context to the LLM. The model answers with inline citations in `[source > section]` format, grounded in actual FM/ATP content.
+
+**MGRS Convert** — Bidirectional MGRS ↔ lat/lon conversion, great-circle distance and bearing between two points (haversine), and structural breakdown of a grid string into its zone/band/100k-square/easting/northing components. Input can be a raw grid, a coordinate pair, or natural language.
+
+**PACE Plan Generator** — Presents an editable 4-tier PACE (Primary/Alternate/Contingency/Emergency) communications plan pre-filled with a fictional CEOI-style default using four distinct transport types (FM Radio, Satellite, Wire, Visual Signal). A rule-based redundancy check compares transport types across all tiers and flags conflicts; the LLM is only called to explain a detected conflict in doctrine-grounded language — it is never invoked when the plan is clean.
+
+**OPORD Builder** — Accepts analyst text for each of the five standard OPORD paragraphs (Situation, Mission, Execution, Sustainment, Command & Signal), retrieves the 3 most relevant doctrine chunks per paragraph, and generates 1–2 sentences of doctrinal considerations for each. Outputs can be exported as a formatted DOCX or PDF. Each paragraph is processed independently so a failure in one does not affect the others.
+
+**Intel Fusion** — Ingests multiple intelligence reports, each tagged with a NATO Admiralty-scale reliability (A–F) and credibility (1–6) rating supplied by the analyst. A dedicated fuse step sends all reports to the LLM, which groups them into distinct assessments. Each assessment's confidence tag is computed deterministically by taking the worst-case reliability and credibility across its supporting reports — the model never infers a confidence level.
+
+**Order of Battle** — Dashboard UI exists; backend not yet implemented.
+
+---
+
 ## Dashboard modules
 
 | Module | Route | Status |
 |---|---|---|
 | Doctrine Search | `rag` | Fully implemented |
-| MGRS Convert | `mgrs` | Stub |
-| PACE Plan | `pace` | Stub |
-| OPORD Builder | `opord` | Stub |
-| Intel Fusion | `intel` | Stub |
-| Order of Battle | `orbat` | Stub |
+| MGRS Convert | `mgrs` | Fully implemented |
+| PACE Plan | `pace` | Fully implemented |
+| OPORD Builder | `opord` | Fully implemented |
+| Intel Fusion | `intel` | Fully implemented |
+| Order of Battle | `orbat` | UI only — backend stub |
 
 The dashboard supports 4 color themes (green, blue, red, white) switchable at runtime.
 
@@ -90,12 +110,42 @@ The dashboard supports 4 color themes (green, blue, red, white) switchable at ru
 
 ## Router keywords
 
+Priority order — first match wins:
+
 | Tool | Triggers on |
 |---|---|
-| `mgrs_convert` | mgrs, grid, coordinate |
-| `generate_pace` | pace, comms |
+| `distance_bearing` | distance, bearing |
+| `grid_overlay` | zone, square, breakdown, grid zone, 100k square |
+| `mgrs_convert` | mgrs, grid, coordinate, convert, lat, lon, latitude, longitude; or bare MGRS regex |
+| `generate_pace` | pace, comms, comms plan |
 | `build_opord` | opord, operations order, fragmentary |
 | `rag_search` | *(default fallback)* |
+
+The more specific geospatial patterns (`distance_bearing`, `grid_overlay`) are checked before the generic MGRS block because a distance query contains two valid MGRS-shaped substrings that would otherwise match the wrong tool.
+
+---
+
+## Doctrine corpus
+
+1,175 chunks indexed across 8 field manuals and technical publications:
+
+- FM 6-02 — Signal Support to Operations
+- ATP 6-02.53 — Techniques for Tactical Radio Operations
+- ATP 4-25.13 — Casualty Evacuation
+- ATP 3-21.18 — Foot Marches
+- FM 6-0 — Commander and Staff Organization and Operations
+- FM 3-90 — Tactics
+- FM 3-21.8 — The Infantry Rifle Platoon and Squad
+- FM 3-25.26 — Map Reading and Land Navigation
+
+---
+
+## Design philosophy
+
+- **Rule-based first, LLM only where it adds real value.** Routing is deterministic keyword matching. The PACE redundancy check is a Python comparison — the model only explains a conflict that the code already proved exists. The Intel Fusion confidence score is computed by deterministic worst-case logic, never inferred.
+- **Fail-soft throughout.** A failure in one OPORD paragraph doesn't take down the others. A failed LLM call in Intel Fusion falls back to treating each report as its own assessment rather than crashing. Each tool is independently contained.
+- **Stateless by default, with one deliberate exception.** Every request is self-contained. Intel Fusion is the one module that accumulates state across requests, by design — it mirrors the pattern of the existing `CHUNKS`/`INDEX` globals rather than introducing session state.
+- **Centralized, swappable model config.** `LANGUAGE_MODEL` in `tools.py` is a single constant referenced everywhere. Swapping the chat model for edge deployment is a one-line change.
 
 ---
 
@@ -104,10 +154,10 @@ The dashboard supports 4 color themes (green, blue, red, white) switchable at ru
 ```
 Mephisto/
 ├── main.py                  # DB init, smart chunking, NiceGUI UI
-├── server.py                # Flask API server (/query endpoint)
+├── server.py                # Flask API server (all routes, port 5001)
 ├── agent.py                 # run_mephisto(): routes query → tool → answer
 ├── router.py                # Keyword-based tool router
-├── tools.py                 # Tool implementations (rag_search, stubs)
+├── tools.py                 # Tool implementations + Intel Fusion state
 ├── mephisto_dashboard.html  # Tactical terminal dashboard (standalone)
 ├── *.txt                    # Doctrine source documents
 ├── vector_db.json           # Persisted text chunks (auto-generated)

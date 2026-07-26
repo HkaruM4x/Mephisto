@@ -15,6 +15,7 @@
    - 4.2 [Smart Chunking Algorithm](#42-smart-chunking-algorithm)
    - 4.3 [Embedding & Indexing](#43-embedding--indexing)
    - 4.4 [Retrieval](#44-retrieval)
+   - 4.5 [Doctrine Corpus & Incremental Expansion](#45-doctrine-corpus--incremental-expansion)
 5. [Agent Layer](#5-agent-layer)
    - 5.1 [Router](#51-router)
    - 5.2 [Tool Dispatch](#52-tool-dispatch)
@@ -28,11 +29,13 @@
    - 8.5 [OPORD Builder UI](#85-opord-builder-ui)
    - 8.6 [Universal Query Bar](#86-universal-query-bar)
    - 8.7 [System Stats Widget](#87-system-stats-widget)
+   - 8.8 [Intel Fusion UI](#88-intel-fusion-ui)
 9. [Data Formats](#9-data-formats)
 10. [Technology Stack](#10-technology-stack)
 11. [Startup Sequence](#11-startup-sequence)
 12. [Design Rationale](#12-design-rationale)
 13. [Known Limitations & Stubs](#13-known-limitations--stubs)
+14. [Model Configuration](#14-model-configuration)
 
 ---
 
@@ -47,6 +50,9 @@
                       │  HTTP  POST /opord
                       │  HTTP  POST /export/opord/docx
                       │  HTTP  POST /export/opord/pdf
+                      │  HTTP  POST /intel/ingest
+                      │  HTTP  POST /intel/fuse
+                      │  HTTP  POST /intel/clear
                       │  HTTP  GET  /api/stats
                       │  HTTP  GET  /
                       ▼
@@ -56,6 +62,9 @@
 │   - /query            →  run_mephisto()              │
 │   - /opord            →  _build_opord_field() × 5   │
 │   - /export/opord/*   →  python-docx / reportlab    │
+│   - /intel/ingest     →  ingest_report()             │
+│   - /intel/fuse       →  fuse_reports()              │
+│   - /intel/clear      →  INGESTED_REPORTS.clear()   │
 │   - /api/stats        →  psutil metrics              │
 └─────────────────────┬────────────────────────────────┘
                       │
@@ -74,6 +83,8 @@
 │  matching   │          │  mgrs_convert     (impl)     │
 └─────────────┘          │  distance_bearing (impl)     │
                          │  grid_overlay     (impl)     │
+                         │  ingest_report    (impl)     │
+                         │  fuse_reports     (impl)     │
                          │  generate_pace    (stub)     │
                          │  build_opord      (stub)     │
                          └──────────────┬───────────────┘
@@ -81,7 +92,7 @@
                          ┌──────────────▼───────────────┐
                          │          Ollama (local)      │
                          │  embed: bge-base-en-v1.5     │
-                         │  chat:  qwen2.5:3b           │
+                         │  chat:  qwen2.5:7b-instruct           │
                          └──────────────────────────────┘
 ```
 
@@ -96,7 +107,7 @@ Everything runs locally. No outbound network calls are made outside of Ollama on
 | `server.py` | Entry point for the web app. Flask server, DB auto-build on cold start, serves dashboard, exposes `/query`, `/opord`, `/export/opord/*`, and `/api/stats`. |
 | `agent.py` | Thin orchestrator. Calls `route_query()` then dispatches to the matching tool. Returns a typed dict. |
 | `router.py` | Stateless keyword classifier. Maps query text to a tool name string. |
-| `tools.py` | All tool implementations. Loads the vector DB on import. Owns `CHUNKS` and `INDEX` globals used for retrieval. |
+| `tools.py` | All tool implementations. Loads the vector DB on import. Owns `CHUNKS`, `INDEX`, and `INGESTED_REPORTS` globals. Implements `ingest_report()`, `fuse_reports()`, and `_parse_and_score()` for Intel Fusion. |
 | `main.py` | Alternative CLI entry point (predates the server). Contains its own copies of `smart_chunk`, `load_db`, `save_db`, `retrieve`, and `chat()` — used only when running the CLI directly. |
 | `mephisto_dashboard.html` | Self-contained single-file SPA. All CSS, HTML, and JS inline. Served by Flask at `/`. |
 | `vector_db.json` | Persisted chunk metadata list — `[{text, source, section}, ...]`. Auto-generated. |
@@ -123,7 +134,7 @@ A full round-trip from browser input to displayed response:
 8.    router.py: route_query(q) → "rag_search" | "mgrs_convert" | etc.
 9.    TOOL_MAP[tool_name](q) → calls tool function
 10.     rag_search:    retrieve(q) → FAISS cosine search → top-5 chunks
-11.     ollama.chat(qwen2.5:3b, [system + context, user]) → LLM response string
+11.     ollama.chat(qwen2.5:7b-instruct, [system + context, user]) → LLM response string
 12. return { "routed_to": "rag_search", "answer": "..." }
 13. Flask returns JSON 200
 14. JS: tool-routed-tag.textContent = "[rag_search]"
@@ -137,7 +148,7 @@ A full round-trip from browser input to displayed response:
 3.  Flask /opord handler: for each non-empty field →
       a. retrieve(analyst_text, top_n=3) → top-3 doctrine chunks (FAISS)
       b. Build context block from chunk text + labels
-      c. ollama.chat(qwen2.5:3b, ...) → 1-2 sentence doctrinal note
+      c. ollama.chat(qwen2.5:7b-instruct, ...) → 1-2 sentence doctrinal note
       d. Return { analyst_text, doctrine_notes, sources }
 4.  Response: { situation: {...}, mission: {...}, ... } (one entry per field)
 5.  JS renders each field as heading + body + dim italic doctrine note
@@ -148,6 +159,28 @@ Export path:
 8.  server builds file via python-docx or reportlab → tempfile
 9.  send_file(..., as_attachment=True) → browser download
 10. temp file deleted in finally block
+```
+
+**Intel Fusion path (bypasses agent/router entirely):**
+```
+1.  User pastes a report into the textarea, selects reliability (A–F) and credibility (1–6),
+    and clicks INGEST REPORT
+2.  ingestReport() POSTs { text, reliability, credibility } to /intel/ingest
+3.  server validates inputs, calls ingest_report() → appends to INGESTED_REPORTS list
+4.  Returns { id: "report_N", count: N }; JS appends a row to the visible report list and
+    clears the textarea for the next entry
+5.  After ingesting all reports, user clicks FUSE REPORTS
+6.  fuseReports() POSTs to /intel/fuse (no body required)
+7.  server calls fuse_reports() → builds a blob of all report texts, sends to qwen2.5:7b-instruct
+    with a structured prompt requesting ###ASSESSMENT### / ###SUPPORTING_REPORTS### blocks
+8.  _parse_and_score() splits the LLM output into assessment blocks; for each block:
+      a. Resolves the cited report IDs back to objects in INGESTED_REPORTS
+      b. Worst-case reliability = max index in "ABCDEF" among supporting reports
+      c. Worst-case credibility = max index in "123456" among supporting reports
+      d. Confidence tag = worst_reliability + worst_credibility (e.g. "C3")
+9.  Returns { assessments: [{ assessment, supporting_reports, confidence }, ...] }
+10. JS renders each assessment block: text, supporting IDs, confidence tag
+11. CLEAR ALL POSTs to /intel/clear → INGESTED_REPORTS.clear(); JS empties the report list
 ```
 
 For a direct CLI query via `main.py`, steps 1–5 and 13–14 are replaced by stdin/stdout.
@@ -251,6 +284,34 @@ def retrieve(query, top_n=5):
 
 Returns a list of `(chunk_dict, cosine_score)` tuples for the top 5 most semantically similar chunks. Score is in range [0.0, 1.0] (1.0 = identical). The `i != -1` guard handles edge cases where the index has fewer vectors than `top_n`.
 
+### 4.5 Doctrine Corpus & Incremental Expansion
+
+The initial corpus was built by `build_db()` at first run. Subsequent manual expansion uses `append_docs.py`, which follows a safe append-only process rather than a full rebuild:
+
+1. **Backup first:** copies both `vector_db.json` and `vector_db.faiss` to `.bak` before writing anything.
+2. **Load existing state:** reads the current chunk list and FAISS index into memory.
+3. **Deduplication guard:** collects the set of `source` values already in the index; any file whose name appears in that set is skipped with a log message — prevents double-embedding a file that was already processed.
+4. **Append new files:** for each genuinely new file, `smart_chunk()` is called and the resulting chunks are embedded and added to the existing index.
+5. **Write only on change:** the updated JSON and FAISS files are written only if at least one new chunk was added. If nothing new was found, the process exits without touching disk.
+
+**File open mode:** `append_docs.py` opens source files with `errors='replace'` to tolerate non-UTF-8 bytes that can appear in PDF-to-text conversion output. Without this, a single stray byte crashes the entire ingestion run.
+
+**Manual pre-processing step:** before conversion, Preface, Table of Contents, Figures list, Glossary, References, and Index sections are trimmed from every source document. These sections chunk into low-value noise (repeated terms, list fragments, page references) that degrades retrieval precision without adding doctrinal content.
+
+**Current corpus (1175 chunks total):**
+
+| Manual | Description |
+|--------|-------------|
+| Original doctrine files | Initial corpus from first `build_db()` run |
+| FM 6-02 | Signal Support to Operations |
+| ATP 6-02.53 | Techniques for Tactical Radio Operations |
+| ATP 4-25.13 | Casualty Evacuation |
+| ATP 3-21.18 | Foot Marches |
+| FM 6-0 | Commander and Staff Organization and Operations |
+| FM 3-90 | Tactics |
+| FM 3-21.8 | The Infantry Rifle Platoon and Squad |
+| FM 3-25.26 | Map Reading and Land Navigation |
+
 ---
 
 ## 5. Agent Layer
@@ -314,7 +375,7 @@ Returns a dict with two keys. `routed_to` is displayed in the dashboard as the `
    [source.txt > MAJOR SECTION > minor section]
    Chunk body text here...
    ```
-3. Passes context into `qwen2.5:3b` with a system prompt that instructs citation:
+3. Passes context into `qwen2.5:7b-instruct` with a system prompt that instructs citation:
    > "You are a military tactics advisor. Use the provided doctrine to answer any tactical scenario. Cite sources inline."
 4. Returns the LLM's response string verbatim
 
@@ -384,6 +445,47 @@ Implemented in `tools.py`. Accepts the four-tier plan dict and:
 
 Returns `"build_opord placeholder"`. The single-string query interface used by `TOOL_MAP` is not how OPORD generation is actually implemented. The real OPORD builder lives in `server.py` as a dedicated `/opord` route that accepts structured per-paragraph input — see §7.
 
+### `ingest_report(text, reliability, credibility)` — Fully implemented
+
+Appends a new report to the module-level `INGESTED_REPORTS` list. Each report is stored as:
+```python
+{
+    "id":          "report_N",       # sequential, 1-indexed
+    "text":        "...",            # stripped report body
+    "reliability": "A"–"F",         # NATO source reliability rating
+    "credibility": "1"–"6",         # NATO information credibility rating
+}
+```
+Returns `{ "id": "report_N", "count": N }`. Does not call the LLM — pure in-memory accumulation. The list persists for the lifetime of the server process; `/intel/clear` empties it.
+
+### `fuse_reports()` — Fully implemented
+
+Synthesizes all accumulated reports in `INGESTED_REPORTS` into distinct assessments.
+
+1. Builds a numbered text blob from all reports: `[report_N]\n{text}`
+2. Sends to `qwen2.5:7b-instruct` with a prompt that requests output in a strict block format:
+   ```
+   ###ASSESSMENT###
+   <one-sentence assessment>
+   ###SUPPORTING_REPORTS###
+   <comma-separated report IDs>
+   ```
+3. On LLM failure, falls back to one assessment block per report (no synthesis).
+4. Passes raw output to `_parse_and_score()`.
+
+### `_parse_and_score(raw)` — internal
+
+Parses the LLM's structured output into scored result objects.
+
+- Splits on `###ASSESSMENT###` to get blocks; each block is split on `###SUPPORTING_REPORTS###`
+- Resolves the cited IDs back to report objects in `INGESTED_REPORTS`
+- Blocks with no resolvable supporting reports are discarded
+- **Confidence scoring (NATO admiralty system):**
+  - Reliability worst-case: `max(index in "ABCDEF")` across supporting reports — the least reliable source degrades the whole assessment
+  - Credibility worst-case: `max(index in "123456")` — same principle
+  - Combined confidence tag: e.g. `"C3"` (fairly reliable source, possibly true information)
+- Returns `[{ "assessment": str, "supporting_reports": [ids], "confidence": "XN" }, ...]`
+
 ---
 
 ## 7. Flask API Server
@@ -422,7 +524,7 @@ Body: {
   ...
 }
 ```
-For each field: if blank → `{ analyst_text: "", doctrine_notes: "", sources: [] }`. If non-empty: `retrieve(text, top_n=3)` pulls the 3 most relevant doctrine chunks; these are injected into a prompt asking `qwen2.5:3b` for 1–2 sentences of doctrinal considerations. If the model is unavailable, falls back to a note citing the top chunk's section label. All 5 fields processed sequentially; agent/router not involved.
+For each field: if blank → `{ analyst_text: "", doctrine_notes: "", sources: [] }`. If non-empty: `retrieve(text, top_n=3)` pulls the 3 most relevant doctrine chunks; these are injected into a prompt asking `qwen2.5:7b-instruct` for 1–2 sentences of doctrinal considerations. If the model is unavailable, falls back to a note citing the top chunk's section label. All 5 fields processed sequentially; agent/router not involved.
 
 **`POST /export/opord/docx`**
 ```
@@ -439,6 +541,34 @@ Body: same shape as /opord response
      Content-Disposition: attachment; filename="OPORD.pdf"
 ```
 Mirrors the DOCX structure using `reportlab` Platypus (`SimpleDocTemplate`, `Paragraph`, `Spacer`). Doctrine notes rendered in grey 8pt italic. Same tempfile + send_file + cleanup pattern.
+
+**`POST /intel/ingest`**
+```
+Content-Type: application/json
+Body: { "text": "string", "reliability": "A"–"F", "credibility": "1"–"6" }
+
+200: { "id": "report_N", "count": N }
+400: { "error": "empty report text" }
+400: { "error": "reliability must be one of A-F, got \"...\"" }
+400: { "error": "credibility must be one of 1-6, got \"...\"" }
+```
+Validates all three fields before calling `ingest_report()`. Reliability and credibility are validated against `VALID_RELIABILITY = set('ABCDEF')` and `VALID_CREDIBILITY = set('123456')`. Reliability is uppercased before validation so lowercase input is accepted.
+
+**`POST /intel/fuse`**
+```
+No body required.
+
+200: { "assessments": [ { "assessment": "...", "supporting_reports": ["report_1"], "confidence": "C3" }, ... ] }
+```
+Calls `fuse_reports()`. Returns an empty list if no reports have been ingested. LLM call is blocking.
+
+**`POST /intel/clear`**
+```
+No body required.
+
+200: { "status": "cleared", "count": 0 }
+```
+Calls `INGESTED_REPORTS.clear()` in-place. The module-level list reference is shared with `ingest_report()` and `fuse_reports()` so the clear is immediately effective.
 
 **`GET /api/stats`**
 ```json
@@ -459,8 +589,9 @@ Uses `psutil` for CPU % and memory %. Temperature is read from `/sys/class/therm
 if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
     build_db()
 
-from agent import run_mephisto                # noqa: E402 — intentional late import
-from tools import retrieve, LANGUAGE_MODEL    # noqa: E402
+from agent import run_mephisto                                              # noqa: E402
+from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, \
+                  ingest_report, fuse_reports, INGESTED_REPORTS             # noqa: E402
 ```
 
 Both imports must happen after the DB is guaranteed to exist. Importing `agent` triggers `tools.py`, which calls `load_db()` at module level. `retrieve` and `LANGUAGE_MODEL` are imported directly for use by the `/opord` route, which calls the FAISS index without going through the agent layer.
@@ -668,6 +799,38 @@ For each metric (CPU, MEM, TEMP):
 
 Uptime formatted as `HH:MM:SS`. Host name rendered as-is from `socket.gethostname()`.
 
+### 8.8 Intel Fusion UI
+
+The Intel Fusion tool has a fully custom input zone (`#intel-input-zone`) that replaces the normal input bar when `toolId === 'intel'`. The zone is shown/hidden exclusively alongside `#mgrs-mode-zone`, `#opord-input-zone`, and `#pace-input-zone` inside `showTool()`.
+
+```
+#intel-input-zone (shown only for route "intel")
+  ├── <textarea id="intel-report-text">      report body input
+  ├── .intel-rating-row
+  │     ├── #intel-reliability   <select>  A–F (NATO source reliability; default C)
+  │     ├── #intel-credibility   <select>  1–6 (NATO info credibility; default 3)
+  │     └── #intel-ingest-btn              INGEST REPORT
+  ├── #intel-report-list                   running list of ingested reports (grows per entry)
+  └── .intel-btn-row
+        ├── #intel-fuse-btn                FUSE REPORTS
+        └── #intel-clear-btn               CLEAR ALL
+```
+
+**`ingestReport()`**
+Reads textarea + both selects, POSTs to `/intel/ingest`. On success, appends a `.intel-report-entry` row to `#intel-report-list` showing `report_N`, a truncated 80-char preview of the text, and the rating tag (e.g. `C3`). Clears the textarea so the analyst can enter the next report without resetting the dropdowns.
+
+**`fuseReports()`**
+POSTs to `/intel/fuse`. Renders each returned assessment as:
+- A heading line with the label `ASSESSMENT` and the confidence tag (e.g. `[C3]`) in dim green
+- The one-sentence assessment text
+- A dim line listing supporting report IDs
+Shows "No reports to fuse" message if the response returns an empty list.
+
+**`clearIntel()`**
+POSTs to `/intel/clear`. On success, empties `#intel-report-list` innerHTML and hides the response area and any error. Does not reset the dropdowns.
+
+The three action buttons are bound via `addEventListener` at page load alongside the other tool buttons. All three functions follow the same loading-state pattern as other tools (button text change + `disabled = true` during the request).
+
 ---
 
 ## 9. Data Formats
@@ -734,6 +897,42 @@ Both are detected in `load_db()` and cause immediate exit with instructions to r
 // Response: binary file stream with Content-Disposition: attachment
 ```
 
+### `/intel/ingest` request/response
+```json
+// Request
+{ "text": "Source reports enemy platoon massing at grid 38SMB...", "reliability": "B", "credibility": "2" }
+
+// Response 200
+{ "id": "report_3", "count": 3 }
+
+// Response 400
+{ "error": "reliability must be one of A-F, got \"G\"" }
+```
+
+### `/intel/fuse` response
+```json
+{
+  "assessments": [
+    {
+      "assessment": "Enemy forces are consolidating in the northern sector prior to a crossing operation.",
+      "supporting_reports": ["report_1", "report_3"],
+      "confidence": "B2"
+    },
+    {
+      "assessment": "Logistics convoy observed moving south on Route AMBER.",
+      "supporting_reports": ["report_2"],
+      "confidence": "C3"
+    }
+  ]
+}
+```
+Confidence tag format: `{worst_reliability}{worst_credibility}` using NATO admiralty scale (A–F / 1–6).
+
+### `/intel/clear` response
+```json
+{ "status": "cleared", "count": 0 }
+```
+
 ### `/api/stats` response
 ```json
 { "cpu": 45.2, "mem": 67.1, "temp": null, "uptime": 3623.4, "host": "MacBook-Pro" }
@@ -745,7 +944,7 @@ Both are detected in `load_db()` and cause immediate exit with instructions to r
 
 | Layer | Technology | Notes |
 |-------|-----------|-------|
-| LLM | Ollama — `qwen2.5:3b` | Local inference, no API key |
+| LLM | Ollama — `qwen2.5:7b-instruct` | Local inference, no API key |
 | Embeddings | Ollama — `bge-base-en-v1.5-gguf` (768-dim) | Quantized GGUF format |
 | Vector index | FAISS `IndexFlatIP` | Exact cosine via L2-normalization |
 | Web server | Flask 3.x | Single-threaded dev server |
@@ -783,7 +982,7 @@ python server.py
       └── Flask ready → open http://localhost:5001 in browser
 ```
 
-**Prerequisite:** `ollama serve` must be running and both `hf.co/CompendiumLabs/bge-base-en-v1.5-gguf` and `qwen2.5:3b` must be pulled before starting `server.py`.
+**Prerequisite:** `ollama serve` must be running and both `hf.co/CompendiumLabs/bge-base-en-v1.5-gguf` and `qwen2.5:7b-instruct` must be pulled before starting `server.py`.
 
 ---
 
@@ -822,8 +1021,7 @@ This is a deliberate contrast with OPORD Builder's fan-out design: OPORD's five 
 
 ### Unimplemented tools (stubs)
 - `build_opord` — stub in `tools.py`. The real OPORD builder is the `/opord` server route; the stub exists only to satisfy the `TOOL_MAP` signature and is never called in normal operation.
-- `intel_fusion` — dashboard menu item exists at route `intel`, but no tool is registered in `TOOL_MAP` and no router keyword matches it. Queries will fall through to `rag_search`.
-- `orbat` (Order of Battle) — same situation as `intel`. No backend tool.
+- `orbat` (Order of Battle) — dashboard menu item exists at route `orbat`, but no backend tool or server route is implemented. No router keyword matches it.
 
 **Fully implemented tools:**
 - `rag_search` — doctrine retrieval + LLM synthesis
@@ -832,6 +1030,13 @@ This is a deliberate contrast with OPORD Builder's fan-out design: OPORD's five 
 - `grid_overlay` — structural breakdown of an MGRS grid string into its components
 - `generate_pace` — 4-tier PACE plan with fictional CEOI default and rule-based transport redundancy check (see §6 and §12)
 - OPORD Builder — five-paragraph OPORD with per-field doctrine annotation and DOCX/PDF export (lives in `server.py`, not `tools.py`)
+- Intel Fusion — multi-report ingestion with NATO admiralty ratings, LLM-driven assessment synthesis, and worst-case confidence scoring (lives in `tools.py` + three `/intel/*` routes in `server.py`; bypasses agent/router)
+
+### MGRSError on geographically invalid grids (known open gap)
+`mgrs_convert()` and `distance_bearing()` call `mgrs.MGRS().toLatLon()` without wrapping the call in a `try/except`. The `mgrs` library raises `mgrs.core.MGRSError` for grid strings that are syntactically valid (correct format, passes the regex) but geographically invalid — e.g., a grid square that does not exist in the real UTM zone layout. This was diagnosed during development but has not yet been hardened with exception handling. A syntactically valid but geographically invalid grid will cause a 500 error from the `/query` endpoint.
+
+### Intel Fusion — no persistence across restarts
+`INGESTED_REPORTS` in `tools.py` is a plain module-level list. It accumulates reports for the lifetime of the server process but is wiped on every restart of `server.py`. There is no database or file backing. This is a deliberate design choice consistent with Mephisto's single-session, airgapped deployment model — persistent intel state would require a proper store (SQLite, file, etc.) and is out of scope. Analysts using Intel Fusion should complete a full ingest → fuse → export cycle within a single server session.
 
 ### Code duplication
 `smart_chunk`, `is_header`, `load_db`, `save_db`, `retrieve`, and `add_chunk_to_database` exist in both `main.py` and `server.py`/`tools.py`. Changes to chunking logic or retrieval in the server path do not automatically apply to the CLI.
@@ -850,3 +1055,20 @@ This is a deliberate contrast with OPORD Builder's fan-out design: OPORD's five 
 
 ### Deployment target
 Raspberry Pi (edge, low-power, airgapped). Every stack choice — quantized models via Ollama, FAISS, single-file HTML, Flask — was made with the constraint that it must run without internet and on minimal hardware.
+
+---
+
+## 14. Model Configuration
+
+Both model identifiers are defined as module-level constants at the top of `tools.py`:
+
+```python
+EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
+LANGUAGE_MODEL  = 'qwen2.5:7b-instruct'
+```
+
+Every `ollama.chat()` call across `tools.py` and `server.py` references `LANGUAGE_MODEL` — there are no hardcoded model strings scattered in function bodies. Swapping the chat model for any Ollama-hosted alternative is a one-line change.
+
+`LANGUAGE_MODEL` was upgraded from `qwen2.5:3b` to `qwen2.5:7b-instruct` after comparing both on real conflict-explanation output for the PACE redundancy check. The 7b-instruct variant produced consistently grounded, appropriately scoped explanations; the 3b variant tended toward vague or fabricated reasoning. The upgrade was made when PACE and Intel Fusion were introduced, as both tools depend on model output quality more than a simple RAG retrieval pass.
+
+`EMBEDDING_MODEL` is independent of `LANGUAGE_MODEL` and does not need to be changed when swapping chat models. Changing the embedding model requires rebuilding the vector database from scratch, since existing embeddings are incompatible with a different embedding space.

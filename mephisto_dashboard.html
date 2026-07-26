@@ -9,7 +9,6 @@
     --green:       #00ff41;
     --green-dim:   #00aa2a;
     --green-dark:  #003a0f;
-    --green-glow:  rgba(0,255,65,0.18);
     --rgb:         0,255,65;
     --bg:          #020c02;
     --panel-bg:    rgba(0,18,4,0.92);
@@ -326,10 +325,6 @@
     text-shadow: 0 0 10px var(--green);
   }
 
-  .menu-desc {
-    display: none;
-  }
-
   .menu-arrow {
     margin-left: auto;
     font-size: 16px;
@@ -351,66 +346,9 @@
     border-top: 1px solid var(--green-dim);
   }
 
-  #query-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--panel-bg);
-    border: 1px solid var(--green-dim);
-    padding: 10px 16px;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-
   @keyframes input-breathe {
     0%, 100% { box-shadow: 0 0 12px rgba(var(--rgb), 0.18), inset 0 0 10px rgba(var(--rgb), 0.03); }
     50%      { box-shadow: 0 0 20px rgba(var(--rgb), 0.3),  inset 0 0 16px rgba(var(--rgb), 0.08); }
-  }
-
-  #query-bar:focus-within {
-    border-color: var(--green);
-    animation: input-breathe 2.8s ease-in-out infinite;
-  }
-
-  #query-prompt {
-    color: var(--green);
-    font-size: 13px;
-    flex-shrink: 0;
-  }
-
-  #query-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: var(--green);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 1px;
-    caret-color: var(--green);
-  }
-
-  #query-input::placeholder {
-    color: var(--green-dim);
-  }
-
-  #query-submit {
-    background: transparent;
-    border: 1px solid var(--green-dim);
-    color: var(--green-dim);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 2px;
-    padding: 4px 10px;
-    cursor: pointer;
-    transition: all 0.18s ease;
-    transform: scale(1);
-  }
-
-  #query-submit:hover {
-    border-color: var(--green);
-    color: var(--green);
-    box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
-    transform: scale(1.12);
   }
 
   #query-hint {
@@ -456,21 +394,8 @@
     bottom: 140px;
     right: 20px;
     z-index: 21;
-    background: transparent;
-    border: 1px solid var(--green-dim);
-    color: var(--green-dim);
-    font-family: var(--font-mono);
     font-size: 9px;
-    letter-spacing: 2px;
     padding: 5px 8px;
-    cursor: pointer;
-    transition: all 0.18s ease;
-    transform: scale(1);
-  }
-  #color-btn:hover {
-    border-color: var(--green);
-    color: var(--green);
-    transform: scale(1.12);
   }
 
   #color-panel {
@@ -578,25 +503,7 @@
     gap: 20px;
   }
 
-  #tool-back-btn {
-    background: transparent;
-    border: 1px solid var(--green-dim);
-    color: var(--green-dim);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 2px;
-    padding: 5px 12px;
-    cursor: pointer;
-    transition: all 0.18s ease;
-    transform: scale(1);
-  }
-
-  #tool-back-btn:hover {
-    border-color: var(--green);
-    color: var(--green);
-    box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
-    transform: scale(1.12);
-  }
+  #tool-back-btn { padding: 5px 12px; }
 
   .tool-sys-id {
     font-size: 13px;
@@ -630,67 +537,6 @@
     padding: 16px 0;
     border-bottom: 1px solid var(--green-dark);
     flex-shrink: 0;
-  }
-
-  #tool-input-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--panel-bg);
-    border: 1px solid var(--green-dim);
-    padding: 10px 16px;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-
-  #tool-input-bar:focus-within {
-    border-color: var(--green);
-    animation: input-breathe 2.8s ease-in-out infinite;
-  }
-
-  #tool-input-prompt {
-    color: var(--green);
-    font-size: 13px;
-    flex-shrink: 0;
-  }
-
-  #tool-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: var(--green);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 1px;
-    caret-color: var(--green);
-  }
-
-  #tool-input::placeholder {
-    color: var(--green-dim);
-  }
-
-  #tool-input-normal::placeholder {
-    color: var(--green-dim);
-  }
-
-  #tool-submit-btn {
-    background: transparent;
-    border: 1px solid var(--green-dim);
-    color: var(--green-dim);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 2px;
-    padding: 4px 10px;
-    cursor: pointer;
-    transition: all 0.18s ease;
-    transform: scale(1);
-  }
-
-  #tool-submit-btn:hover {
-    border-color: var(--green);
-    color: var(--green);
-    box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
-    transform: scale(1.12);
   }
 
   #tool-hint {
@@ -827,63 +673,8 @@
 }
 
 #mgrs-mode-select option {
-  background: #020c02;
+  background: var(--bg);
   color: var(--green);
-}
-
-#tool-input-2 {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 1px;
-  caret-color: var(--green);
-  display: none;
-}
-
-#tool-input-bar-2 {
-  display: none;
-  align-items: center;
-  gap: 10px;
-  background: var(--panel-bg);
-  border: 1px solid var(--green-dim);
-  padding: 10px 16px;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-#tool-input-bar-2:focus-within {
-  border-color: var(--green);
-  animation: input-breathe 2.8s ease-in-out infinite;
-}
-
-#tool-input-bar-normal:focus-within {
-  border-color: var(--green) !important;
-  animation: input-breathe 2.8s ease-in-out infinite;
-}
-
-#tool-input-2-prompt {
-  color: var(--green);
-  font-size: 13px;
-  flex-shrink: 0;
-}
-
-#tool-input-2-field {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 1px;
-  caret-color: var(--green);
-}
-
-#tool-input-2-field::placeholder {
-  color: var(--green-dim);
 }
 
 /* ── Right zone: globe + stats ── */
@@ -991,47 +782,15 @@
 }
 
 .opord-field textarea {
-  background: var(--panel-bg);
-  border: 1px solid var(--green-dim);
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.5px;
   padding: 8px 12px;
   resize: vertical;
   min-height: 52px;
-  outline: none;
-  caret-color: var(--green);
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.opord-field textarea::placeholder {
-  color: var(--green-dark);
-}
-
-.opord-field textarea:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 10px rgba(var(--rgb), 0.15);
 }
 
 #opord-generate-btn {
   align-self: flex-end;
-  background: transparent;
-  border: 1px solid var(--green-dim);
-  color: var(--green-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 2px;
   padding: 6px 16px;
-  cursor: pointer;
-  transition: all 0.18s ease;
   margin-top: 4px;
-}
-
-#opord-generate-btn:hover {
-  border-color: var(--green);
-  color: var(--green);
-  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
 }
 
 #opord-export-bar {
@@ -1040,23 +799,7 @@
   margin-top: 8px;
 }
 
-.opord-export-btn {
-  background: transparent;
-  border: 1px solid var(--green-dim);
-  color: var(--green-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 2px;
-  padding: 4px 14px;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-.opord-export-btn:hover {
-  border-color: var(--green);
-  color: var(--green);
-  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
-}
+.opord-export-btn { padding: 4px 14px; }
 
 .opord-answer-field {
   margin-bottom: 14px;
@@ -1117,46 +860,88 @@
   color: var(--green-dim);
 }
 
-.pace-field input {
-  background: var(--panel-bg);
-  border: 1px solid var(--green-dim);
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  padding: 7px 10px;
-  outline: none;
-  caret-color: var(--green);
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.pace-field input::placeholder {
-  color: var(--green-dark);
-}
-
-.pace-field input:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 10px rgba(var(--rgb), 0.15);
-}
+.pace-field input { padding: 7px 10px; }
 
 #pace-check-btn {
   align-self: flex-end;
-  background: transparent;
-  border: 1px solid var(--green-dim);
-  color: var(--green-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 2px;
   padding: 6px 16px;
-  cursor: pointer;
-  transition: all 0.18s ease;
   margin-top: 4px;
 }
 
-#pace-check-btn:hover {
-  border-color: var(--green);
+/* ── Intel Fusion input zone ── */
+#intel-input-zone {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#intel-input-zone textarea {
+  padding: 8px 12px;
+  resize: vertical;
+  min-height: 80px;
+}
+
+.intel-rating-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.intel-rating-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.intel-rating-label {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--green-dim);
+}
+
+.intel-rating-field select { padding: 6px 10px; cursor: pointer; }
+
+.intel-btn-row {
+  display: flex;
+  gap: 10px;
+}
+
+.intel-btn { padding: 6px 16px; }
+
+#intel-report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.intel-report-entry {
+  display: flex;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--green-dim);
+  padding: 4px 8px;
+  border-left: 1px solid var(--green-dim);
+}
+
+.intel-report-id {
   color: var(--green);
-  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
+  flex-shrink: 0;
+  min-width: 70px;
+}
+
+.intel-report-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intel-report-rating {
+  flex-shrink: 0;
+  color: var(--green);
+  margin-left: auto;
 }
 
 @media (max-width: 1280px) {
@@ -1170,61 +955,6 @@
   flex-shrink: 0;
 }
 
-#universal-query-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--panel-bg);
-  border: 1px solid var(--green-dim);
-  padding: 10px 16px;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-#universal-query-bar:focus-within {
-  border-color: var(--green);
-  animation: input-breathe 2.8s ease-in-out infinite;
-}
-
-#universal-query-prompt {
-  color: var(--green);
-  font-size: 13px;
-  flex-shrink: 0;
-}
-
-#universal-query-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 1px;
-  caret-color: var(--green);
-}
-
-#universal-query-input::placeholder {
-  color: var(--green-dim);
-}
-
-#universal-query-submit {
-  background: transparent;
-  border: 1px solid var(--green-dim);
-  color: var(--green-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 2px;
-  padding: 4px 10px;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-#universal-query-submit:hover {
-  border-color: var(--green);
-  color: var(--green);
-  box-shadow: 0 0 8px rgba(var(--rgb), 0.2);
-}
-
 #universal-query-hint {
   font-size: 9px;
   letter-spacing: 1px;
@@ -1232,6 +962,35 @@
   margin-top: 6px;
   padding-left: 2px;
 }
+
+/* ── Shared input bar ── */
+.input-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel-bg); border: 1px solid var(--green-dim);
+  padding: 10px 16px; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input-bar:focus-within { border-color: var(--green); animation: input-breathe 2.8s ease-in-out infinite; }
+.input-prompt { color: var(--green); font-size: 13px; flex-shrink: 0; }
+.input-field { flex: 1; background: transparent; border: none; outline: none; color: var(--green); font-family: var(--font-mono); font-size: 13px; letter-spacing: 1px; caret-color: var(--green); }
+.input-field::placeholder { color: var(--green-dim); }
+
+/* ── Shared outline button ── */
+.btn-outline {
+  background: transparent; border: 1px solid var(--green-dim); color: var(--green-dim);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px;
+  padding: 4px 10px; cursor: pointer; transition: all 0.18s ease;
+}
+.btn-outline:hover { border-color: var(--green); color: var(--green); box-shadow: 0 0 8px rgba(var(--rgb), 0.2); }
+.btn-outline--scale:hover { transform: scale(1.12); }
+
+/* ── Shared form control ── */
+.form-control {
+  background: var(--panel-bg); border: 1px solid var(--green-dim); color: var(--green);
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.5px;
+  outline: none; caret-color: var(--green); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.form-control::placeholder { color: var(--green-dark); }
+.form-control:focus { border-color: var(--green); box-shadow: 0 0 10px rgba(var(--rgb), 0.15); }
 </style>
 </head>
 <body>
@@ -1240,7 +999,7 @@
 <div id="boot">
   <div class="boot-title">MEPHISTO</div>
   <div class="boot-line">// INITIALIZING LOCAL INFERENCE ENGINE...</div>
-  <div class="boot-line">// VECTOR INDEX LOADED — 1,247 DOCTRINE CHUNKS</div>
+  <div class="boot-line">// VECTOR INDEX LOADED — 512 DOCTRINE CHUNKS</div>
   <div class="boot-line">// NETWORK STATUS: AIRGAPPED ✓</div>
   <div class="boot-line">// SYSTEM READY</div>
 </div>
@@ -1256,7 +1015,7 @@
 <div class="hud-corner-label" id="hud-label-br">STATUS:READY</div>
 
 <!-- Color changer (shared) -->
-<button id="color-btn" onclick="document.getElementById('color-panel').classList.toggle('open')">CLR</button>
+<button id="color-btn" class="btn-outline" onclick="document.getElementById('color-panel').classList.toggle('open')">CLR</button>
 <div id="color-panel">
   <div class="color-swatch active" data-green="#00ff41" data-dim="#00aa2a" data-dark="#003a0f" style="background:#00ff41;" title="Green"></div>
   <div class="color-swatch" data-green="#00cfff" data-dim="#0088aa" data-dark="#002a3a" style="background:#00cfff;" title="Blue"></div>
@@ -1307,7 +1066,6 @@
         <div class="menu-bullet"></div>
         <div class="menu-text">
           <div class="menu-title">Doctrine Search</div>
-          <div class="menu-desc">Query indexed military field manuals.</div>
         </div>
         <div class="menu-arrow">›</div>
       </div>
@@ -1316,7 +1074,6 @@
         <div class="menu-bullet"></div>
         <div class="menu-text">
           <div class="menu-title">MGRS Convert</div>
-          <div class="menu-desc">Convert between MGRS and lat/lon.</div>
         </div>
         <div class="menu-arrow">›</div>
       </div>
@@ -1325,7 +1082,6 @@
         <div class="menu-bullet"></div>
         <div class="menu-text">
           <div class="menu-title">PACE Plan</div>
-          <div class="menu-desc">Build a comms plan for any patrol.</div>
         </div>
         <div class="menu-arrow">›</div>
       </div>
@@ -1334,7 +1090,6 @@
         <div class="menu-bullet"></div>
         <div class="menu-text">
           <div class="menu-title">OPORD Builder</div>
-          <div class="menu-desc">Generate a five-paragraph operations order.</div>
         </div>
         <div class="menu-arrow">›</div>
       </div>
@@ -1343,7 +1098,6 @@
         <div class="menu-bullet"></div>
         <div class="menu-text">
           <div class="menu-title">Intel Fusion</div>
-          <div class="menu-desc">Analyze and synthesize multiple intel reports.</div>
         </div>
         <div class="menu-arrow">›</div>
       </div>
@@ -1352,7 +1106,6 @@
         <div class="menu-bullet"></div>
         <div class="menu-text">
           <div class="menu-title">Order of Battle</div>
-          <div class="menu-desc">Track friendly and threat unit positions.</div>
         </div>
         <div class="menu-arrow">›</div>
       </div>
@@ -1398,10 +1151,10 @@
 
   <!-- Query bar -->
   <div id="query-zone">
-    <div id="query-bar">
-      <span id="query-prompt">▶</span>
-      <input id="query-input" type="text" placeholder="Enter query: " autocomplete="off" spellcheck="false">
-      <button id="query-submit">SEND</button>
+    <div id="query-bar" class="input-bar">
+      <span id="query-prompt" class="input-prompt">▶</span>
+      <input id="query-input" class="input-field" type="text" placeholder="Enter query: " autocomplete="off" spellcheck="false">
+      <button id="query-submit" class="btn-outline btn-outline--scale">SEND</button>
     </div>
     <div id="query-hint">ENTER to submit · ESC to clear · TAB cycles modules · query auto-routes to matching tool</div>
   </div>
@@ -1416,7 +1169,7 @@
 
   <!-- Top bar -->
   <div class="tool-topbar">
-    <button id="tool-back-btn">← BACK</button>
+    <button id="tool-back-btn" class="btn-outline">← BACK</button>
     <span class="tool-sys-id">MEPHISTO</span>
     <div class="status-indicators">
       <div class="indicator"><div class="dot"></div><span>LLM ONLINE</span></div>
@@ -1443,23 +1196,23 @@
         <option value="dist-bearing">DISTANCE &amp; BEARING</option>
         <option value="zone-square">ZONE / SQUARE BREAKDOWN</option>
       </select>
-      <div id="tool-input-bar">
-        <span id="tool-input-prompt">▶</span>
-        <input id="tool-input" type="text" placeholder="Enter MGRS grid — e.g. 38SMB 12345 67890" autocomplete="off" spellcheck="false">
-        <button id="tool-submit-btn">SEND</button>
+      <div id="tool-input-bar" class="input-bar">
+        <span id="tool-input-prompt" class="input-prompt">▶</span>
+        <input id="tool-input" class="input-field" type="text" placeholder="Enter MGRS grid — e.g. 38SMB 12345 67890" autocomplete="off" spellcheck="false">
+        <button id="tool-submit-btn" class="btn-outline btn-outline--scale">SEND</button>
       </div>
-      <div id="tool-input-bar-2">
-        <span id="tool-input-2-prompt">▶</span>
-        <input id="tool-input-2-field" type="text" placeholder="Second grid — e.g. 38SMB 99999 99999" autocomplete="off" spellcheck="false">
+      <div id="tool-input-bar-2" class="input-bar" style="display:none">
+        <span id="tool-input-2-prompt" class="input-prompt">▶</span>
+        <input id="tool-input-2-field" class="input-field" type="text" placeholder="Second grid — e.g. 38SMB 99999 99999" autocomplete="off" spellcheck="false">
       </div>
     </div>
 
     <!-- Normal input bar — shown for all other tools -->
     <div id="normal-input-bar">
-      <div id="tool-input-bar-normal" style="display:flex;align-items:center;gap:10px;background:var(--panel-bg);border:1px solid var(--green-dim);padding:10px 16px;transition:border-color 0.15s,box-shadow 0.15s;">
-        <span style="color:var(--green);font-size:13px;flex-shrink:0;">▶</span>
-        <input id="tool-input-normal" type="text" placeholder="Enter query..." autocomplete="off" spellcheck="false" style="flex:1;background:transparent;border:none;outline:none;color:var(--green);font-family:var(--font-mono);font-size:13px;letter-spacing:1px;caret-color:var(--green);">
-        <button id="tool-submit-btn-normal" style="background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);font-family:var(--font-mono);font-size:10px;letter-spacing:2px;padding:4px 10px;cursor:pointer;transition:all 0.18s ease;">SEND</button>
+      <div id="tool-input-bar-normal" class="input-bar">
+        <span class="input-prompt">▶</span>
+        <input id="tool-input-normal" class="input-field" type="text" placeholder="Enter query..." autocomplete="off" spellcheck="false">
+        <button id="tool-submit-btn-normal" class="btn-outline btn-outline--scale">SEND</button>
       </div>
     </div>
 
@@ -1467,25 +1220,60 @@
     <div id="opord-input-zone">
       <div class="opord-field">
         <div class="opord-field-label">1 — SITUATION</div>
-        <textarea id="opord-situation" placeholder="Describe the operational environment, enemy forces, and friendly forces..."></textarea>
+        <textarea id="opord-situation" class="form-control" placeholder="Describe the operational environment, enemy forces, and friendly forces..."></textarea>
       </div>
       <div class="opord-field">
         <div class="opord-field-label">2 — MISSION</div>
-        <textarea id="opord-mission" placeholder="State the unit's task and purpose — who, what, when, where, why..."></textarea>
+        <textarea id="opord-mission" class="form-control" placeholder="State the unit's task and purpose — who, what, when, where, why..."></textarea>
       </div>
       <div class="opord-field">
         <div class="opord-field-label">3 — EXECUTION</div>
-        <textarea id="opord-execution" placeholder="Commander's intent, scheme of maneuver, tasks to subordinate units..."></textarea>
+        <textarea id="opord-execution" class="form-control" placeholder="Commander's intent, scheme of maneuver, tasks to subordinate units..."></textarea>
       </div>
       <div class="opord-field">
         <div class="opord-field-label">4 — SUSTAINMENT</div>
-        <textarea id="opord-sustainment" placeholder="Logistics, supply, medical, maintenance support..."></textarea>
+        <textarea id="opord-sustainment" class="form-control" placeholder="Logistics, supply, medical, maintenance support..."></textarea>
       </div>
       <div class="opord-field">
         <div class="opord-field-label">5 — COMMAND AND SIGNAL</div>
-        <textarea id="opord-command-signal" placeholder="Command relationships, succession of command, signal plan..."></textarea>
+        <textarea id="opord-command-signal" class="form-control" placeholder="Command relationships, succession of command, signal plan..."></textarea>
       </div>
-      <button id="opord-generate-btn">GENERATE</button>
+      <button id="opord-generate-btn" class="btn-outline">GENERATE</button>
+    </div>
+
+    <!-- Intel Fusion input zone — shown only for intel tool -->
+    <div id="intel-input-zone">
+      <textarea id="intel-report-text" class="form-control" placeholder="Paste intel report text here..."></textarea>
+      <div class="intel-rating-row">
+        <div class="intel-rating-field">
+          <div class="intel-rating-label">RELIABILITY (A–F)</div>
+          <select id="intel-reliability" class="form-control">
+            <option value="A">A — Completely Reliable</option>
+            <option value="B">B — Usually Reliable</option>
+            <option value="C" selected>C — Fairly Reliable</option>
+            <option value="D">D — Not Usually Reliable</option>
+            <option value="E">E — Unreliable</option>
+            <option value="F">F — Cannot Be Judged</option>
+          </select>
+        </div>
+        <div class="intel-rating-field">
+          <div class="intel-rating-label">CREDIBILITY (1–6)</div>
+          <select id="intel-credibility" class="form-control">
+            <option value="1">1 — Confirmed</option>
+            <option value="2">2 — Probably True</option>
+            <option value="3" selected>3 — Possibly True</option>
+            <option value="4">4 — Doubtful</option>
+            <option value="5">5 — Improbable</option>
+            <option value="6">6 — Cannot Be Judged</option>
+          </select>
+        </div>
+        <button class="intel-btn btn-outline" id="intel-ingest-btn">INGEST REPORT</button>
+      </div>
+      <div id="intel-report-list"></div>
+      <div class="intel-btn-row">
+        <button class="intel-btn btn-outline" id="intel-fuse-btn">FUSE REPORTS</button>
+        <button class="intel-btn btn-outline" id="intel-clear-btn">CLEAR ALL</button>
+      </div>
     </div>
 
     <!-- PACE input zone — shown only for pace tool -->
@@ -1494,67 +1282,67 @@
         <div class="pace-row-label">PRIMARY</div>
         <div class="pace-field">
           <div class="pace-field-label">TRANSPORT</div>
-          <input id="pace-primary-transport" type="text" placeholder="FM Radio">
+          <input id="pace-primary-transport" class="form-control" type="text" placeholder="FM Radio">
         </div>
         <div class="pace-field">
           <div class="pace-field-label">METHOD</div>
-          <input id="pace-primary-method" type="text" placeholder="Company Command Net">
+          <input id="pace-primary-method" class="form-control" type="text" placeholder="Company Command Net">
         </div>
         <div class="pace-field">
           <div class="pace-field-label">FREQ / CHANNEL</div>
-          <input id="pace-primary-freq" type="text" placeholder="38.150 MHz">
+          <input id="pace-primary-freq" class="form-control" type="text" placeholder="38.150 MHz">
         </div>
         <div class="pace-field">
           <div class="pace-field-label">CALLSIGN</div>
-          <input id="pace-primary-callsign" type="text" placeholder="TALON-6">
+          <input id="pace-primary-callsign" class="form-control" type="text" placeholder="TALON-6">
         </div>
       </div>
       <div class="pace-row">
         <div class="pace-row-label">ALTERNATE</div>
         <div class="pace-field">
-          <input id="pace-alternate-transport" type="text" placeholder="Satellite">
+          <input id="pace-alternate-transport" class="form-control" type="text" placeholder="Satellite">
         </div>
         <div class="pace-field">
-          <input id="pace-alternate-method" type="text" placeholder="TACSAT Net Bravo">
+          <input id="pace-alternate-method" class="form-control" type="text" placeholder="TACSAT Net Bravo">
         </div>
         <div class="pace-field">
-          <input id="pace-alternate-freq" type="text" placeholder="SATCOM CH 4">
+          <input id="pace-alternate-freq" class="form-control" type="text" placeholder="SATCOM CH 4">
         </div>
         <div class="pace-field">
-          <input id="pace-alternate-callsign" type="text" placeholder="TALON-6 ALT">
+          <input id="pace-alternate-callsign" class="form-control" type="text" placeholder="TALON-6 ALT">
         </div>
       </div>
       <div class="pace-row">
         <div class="pace-row-label">CONTINGENCY</div>
         <div class="pace-field">
-          <input id="pace-contingency-transport" type="text" placeholder="Wire/Landline">
+          <input id="pace-contingency-transport" class="form-control" type="text" placeholder="Wire/Landline">
         </div>
         <div class="pace-field">
-          <input id="pace-contingency-method" type="text" placeholder="Field Phone Line 2">
+          <input id="pace-contingency-method" class="form-control" type="text" placeholder="Field Phone Line 2">
         </div>
         <div class="pace-field">
-          <input id="pace-contingency-freq" type="text" placeholder="N/A">
+          <input id="pace-contingency-freq" class="form-control" type="text" placeholder="N/A">
         </div>
         <div class="pace-field">
-          <input id="pace-contingency-callsign" type="text" placeholder="N/A">
+          <input id="pace-contingency-callsign" class="form-control" type="text" placeholder="N/A">
         </div>
       </div>
       <div class="pace-row">
         <div class="pace-row-label">EMERGENCY</div>
         <div class="pace-field">
-          <input id="pace-emergency-transport" type="text" placeholder="Visual Signal">
+          <input id="pace-emergency-transport" class="form-control" type="text" placeholder="Visual Signal">
         </div>
         <div class="pace-field">
-          <input id="pace-emergency-method" type="text" placeholder="Pyrotechnic — Red Star Cluster">
+          <input id="pace-emergency-method" class="form-control" type="text" placeholder="Pyrotechnic — Red Star Cluster">
         </div>
         <div class="pace-field">
-          <input id="pace-emergency-freq" type="text" placeholder="N/A">
+          <input id="pace-emergency-freq" class="form-control" type="text" placeholder="N/A">
         </div>
         <div class="pace-field">
-          <input id="pace-emergency-callsign" type="text" placeholder="N/A">
+          <input id="pace-emergency-callsign" class="form-control" type="text" placeholder="N/A">
         </div>
       </div>
-      <button id="pace-check-btn">CHECK REDUNDANCY</button>
+      <button id="pace-check-btn" class="btn-outline">CHECK REDUNDANCY</button>
     </div>
 
     <div id="tool-hint">ENTER to submit · ESC to clear · ← BACK to dashboard</div>
@@ -1567,8 +1355,8 @@
       <div id="tool-routed-tag"></div>
       <div id="tool-answer"></div>
       <div id="opord-export-bar">
-        <button class="opord-export-btn" id="opord-export-docx">EXPORT DOCX</button>
-        <button class="opord-export-btn" id="opord-export-pdf">EXPORT PDF</button>
+        <button class="opord-export-btn btn-outline" id="opord-export-docx">EXPORT DOCX</button>
+        <button class="opord-export-btn btn-outline" id="opord-export-pdf">EXPORT PDF</button>
       </div>
     </div>
     <div id="tool-error"></div>
@@ -1576,10 +1364,10 @@
 
   <!-- Universal navigation bar — jump to any tool from anywhere -->
   <div id="universal-query-zone">
-    <div id="universal-query-bar">
-      <span id="universal-query-prompt">▶</span>
-      <input id="universal-query-input" type="text" placeholder="Jump to another tool — type any query..." autocomplete="off" spellcheck="false">
-      <button id="universal-query-submit">SEND</button>
+    <div id="universal-query-bar" class="input-bar">
+      <span id="universal-query-prompt" class="input-prompt">▶</span>
+      <input id="universal-query-input" class="input-field" type="text" placeholder="Jump to another tool — type any query..." autocomplete="off" spellcheck="false">
+      <button id="universal-query-submit" class="btn-outline">SEND</button>
     </div>
     <div id="universal-query-hint">ENTER to route to matching tool · auto-routes like the dashboard bar</div>
   </div>
@@ -1696,6 +1484,8 @@
     root.style.setProperty('--green-dim', dim);
     root.style.setProperty('--green-dark', dark);
     root.style.setProperty('--rgb', `${r},${g},${b}`);
+    root.style.setProperty('--bg', `rgb(${Math.round(r*0.04)}, ${Math.round(g*0.04)}, ${Math.round(b*0.04)})`);
+    root.style.setProperty('--panel-bg', `rgba(${Math.round(r*0.07)}, ${Math.round(g*0.07)}, ${Math.round(b*0.07)}, 0.92)`);
 
     document.getElementById('grid-bg').style.backgroundImage = `
       linear-gradient(rgba(${r},${g},${b},0.04) 1px, transparent 1px),
@@ -1711,6 +1501,10 @@
     localStorage.setItem('mephisto-color-green', hex);
     localStorage.setItem('mephisto-color-dim', dim);
     localStorage.setItem('mephisto-color-dark', dark);
+
+    const dimHex = dim.replace('#', '%23');
+    document.getElementById('mgrs-mode-select').style.backgroundImage =
+      `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='${dimHex}'/%3E%3C/svg%3E")`;
   }
 
   const savedGreen = localStorage.getItem('mephisto-color-green');
@@ -1819,13 +1613,9 @@
     document.getElementById('view-tool').style.display = 'none';
   }
 
-  let currentToolId = '';
-
   function showTool(toolId, query) {
     const meta = TOOL_META[toolId];
     if (!meta) { showDashboard(); return; }
-
-    currentToolId = toolId;
 
     document.getElementById('view-dashboard').style.display = 'none';
     document.getElementById('view-tool').style.display = 'flex';
@@ -1843,10 +1633,12 @@
     const isMGRS = toolId === 'mgrs';
     const isOPORD = toolId === 'opord';
     const isPACE = toolId === 'pace';
+    const isIntel = toolId === 'intel';
     document.getElementById('mgrs-mode-zone').style.display = isMGRS ? 'flex' : 'none';
-    document.getElementById('normal-input-bar').style.display = (!isMGRS && !isOPORD && !isPACE) ? 'block' : 'none';
+    document.getElementById('normal-input-bar').style.display = (!isMGRS && !isOPORD && !isPACE && !isIntel) ? 'block' : 'none';
     document.getElementById('opord-input-zone').style.display = isOPORD ? 'flex' : 'none';
     document.getElementById('pace-input-zone').style.display = isPACE ? 'flex' : 'none';
+    document.getElementById('intel-input-zone').style.display = isIntel ? 'flex' : 'none';
     document.getElementById('opord-export-bar').style.display = 'none';
 
     if (isMGRS) {
@@ -1868,6 +1660,8 @@
       document.getElementById('opord-situation').focus();
     } else if (isPACE) {
       prefillPACE();
+    } else if (isIntel) {
+      document.getElementById('intel-report-text').focus();
     } else {
       const normalInput = document.getElementById('tool-input-normal');
       if (query) {
@@ -2034,7 +1828,6 @@
 
   // Dashboard keyboard
   document.addEventListener('keydown', e => {
-    const toolInputFocused = document.activeElement === document.getElementById('tool-input');
     const dashInputFocused = document.activeElement === document.getElementById('query-input');
 
     if (e.key === 'Escape' && dashInputFocused) {
@@ -2375,6 +2168,103 @@
       document.getElementById('tool-error').style.display = 'block';
     }
   }
+
+  // ── Intel Fusion ──
+  async function ingestReport() {
+    const text = document.getElementById('intel-report-text').value.trim();
+    const reliability = document.getElementById('intel-reliability').value;
+    const credibility = document.getElementById('intel-credibility').value;
+    if (!text) return;
+
+    const btn = document.getElementById('intel-ingest-btn');
+    btn.textContent = 'INGESTING...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/intel/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, reliability, credibility })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      const list = document.getElementById('intel-report-list');
+      const entry = document.createElement('div');
+      entry.className = 'intel-report-entry';
+      entry.innerHTML = `<span class="intel-report-id">${data.id}</span><span class="intel-report-preview">${text.substring(0, 80)}${text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${reliability}${credibility}</span>`;
+      list.appendChild(entry);
+
+      document.getElementById('intel-report-text').value = '';
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// INGEST ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    } finally {
+      btn.textContent = 'INGEST REPORT';
+      btn.disabled = false;
+    }
+  }
+
+  async function fuseReports() {
+    const processing = document.getElementById('tool-processing');
+    const responseArea = document.getElementById('tool-response-area');
+    const errorEl = document.getElementById('tool-error');
+    const fuseBtn = document.getElementById('intel-fuse-btn');
+
+    processing.style.display = 'block';
+    responseArea.style.display = 'none';
+    errorEl.style.display = 'none';
+    fuseBtn.textContent = 'FUSING...';
+    fuseBtn.disabled = true;
+
+    try {
+      const res = await fetch('/intel/fuse', { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      let html = '';
+      if (!data.assessments || data.assessments.length === 0) {
+        html = '<span style="color:var(--green-dim)">No reports to fuse. Ingest at least one report first.</span>';
+      } else {
+        for (const a of data.assessments) {
+          html += `<div style="margin-bottom:14px;">`;
+          html += `<div style="font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:4px;">ASSESSMENT &nbsp;<span style="color:var(--green-dim)">[${a.confidence}]</span></div>`;
+          html += `<div style="font-size:12px;color:var(--green);line-height:1.6;">${a.assessment}</div>`;
+          html += `<div style="font-size:10px;color:var(--green-dim);margin-top:4px;">Supporting: ${a.supporting_reports.join(', ')}</div>`;
+          html += `</div>`;
+        }
+      }
+
+      processing.style.display = 'none';
+      document.getElementById('tool-routed-tag').textContent = '[intel_fusion]';
+      document.getElementById('tool-answer').innerHTML = html;
+      responseArea.style.display = 'block';
+    } catch (err) {
+      processing.style.display = 'none';
+      errorEl.textContent = '// FUSE ERROR: ' + err.message;
+      errorEl.style.display = 'block';
+    } finally {
+      fuseBtn.textContent = 'FUSE REPORTS';
+      fuseBtn.disabled = false;
+    }
+  }
+
+  async function clearIntel() {
+    try {
+      const res = await fetch('/intel/clear', { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      document.getElementById('intel-report-list').innerHTML = '';
+      document.getElementById('tool-response-area').style.display = 'none';
+      document.getElementById('tool-error').style.display = 'none';
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// CLEAR ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
+  document.getElementById('intel-ingest-btn').addEventListener('click', ingestReport);
+  document.getElementById('intel-fuse-btn').addEventListener('click', fuseReports);
+  document.getElementById('intel-clear-btn').addEventListener('click', clearIntel);
 
   document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
   document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);

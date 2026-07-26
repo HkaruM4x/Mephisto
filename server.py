@@ -116,7 +116,7 @@ if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
     build_db()
 
 from agent import run_mephisto  # noqa: E402 — intentional late import
-from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy  # noqa: E402
+from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, INGESTED_REPORTS  # noqa: E402
 import tempfile
 
 
@@ -294,6 +294,38 @@ def export_opord_pdf():
             os.unlink(tmp.name)
         except Exception:
             pass
+
+
+VALID_RELIABILITY = set('ABCDEF')
+VALID_CREDIBILITY = set('123456')
+
+@app.route('/intel/ingest', methods=['POST'])
+def intel_ingest():
+    data = request.get_json(silent=True) or {}
+    text = data.get('text', '').strip()
+    reliability = data.get('reliability', '').strip().upper()
+    credibility = data.get('credibility', '').strip()
+
+    if not text:
+        return jsonify({'error': 'empty report text'}), 400
+    if reliability not in VALID_RELIABILITY:
+        return jsonify({'error': f'reliability must be one of A-F, got "{reliability}"'}), 400
+    if credibility not in VALID_CREDIBILITY:
+        return jsonify({'error': f'credibility must be one of 1-6, got "{credibility}"'}), 400
+
+    result = ingest_report(text, reliability, credibility)
+    return jsonify(result)
+
+
+@app.route('/intel/fuse', methods=['POST'])
+def intel_fuse():
+    return jsonify({"assessments": fuse_reports()})
+
+
+@app.route('/intel/clear', methods=['POST'])
+def intel_clear():
+    INGESTED_REPORTS.clear()
+    return jsonify({"status": "cleared", "count": len(INGESTED_REPORTS)})
 
 
 @app.route('/pace/defaults')
