@@ -10,8 +10,16 @@ FAISS_FILE = os.path.join(PROJECT_DIR, 'vector_db.faiss')
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
 VECTOR_DIM = 768
 
-NEW_FILES = ['fm6-02_signal_support.txt', 'atp6-02-53_tactical_radio.txt']
-
+NEW_FILES = [
+    'fm6-02_signal_support.txt',
+    'atp6-02-53_tactical_radio.txt',
+    'atp4-25-13_casualty_evacuation.txt',
+    'atp3-21-18_foot_marches.txt',
+    'fm6-0_commander_staff_operations.txt',
+    'fm3-90_tactics.txt',
+    'fm3-21-8_infantry_rifle_platoon_squad.txt',
+    'fm3-25-26_map_reading_land_navigation.txt',
+]
 
 def is_header(line):
     line = line.strip()
@@ -101,7 +109,7 @@ def main():
             print(f'Skipping {filename} — already indexed.')
             continue
         path = os.path.join(PROJECT_DIR, filename)
-        with open(path, 'r', encoding='utf-8') as f:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
             text = f.read()
         new_chunks = smart_chunk(text, filename)
         print(f'{filename}: {len(new_chunks)} new chunks')

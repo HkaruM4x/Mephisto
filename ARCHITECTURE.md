@@ -15,6 +15,7 @@
    - 4.2 [Smart Chunking Algorithm](#42-smart-chunking-algorithm)
    - 4.3 [Embedding & Indexing](#43-embedding--indexing)
    - 4.4 [Retrieval](#44-retrieval)
+   - 4.5 [Doctrine Corpus & Incremental Expansion](#45-doctrine-corpus--incremental-expansion)
 5. [Agent Layer](#5-agent-layer)
    - 5.1 [Router](#51-router)
    - 5.2 [Tool Dispatch](#52-tool-dispatch)
@@ -34,6 +35,7 @@
 11. [Startup Sequence](#11-startup-sequence)
 12. [Design Rationale](#12-design-rationale)
 13. [Known Limitations & Stubs](#13-known-limitations--stubs)
+14. [Model Configuration](#14-model-configuration)
 
 ---
 
@@ -281,6 +283,34 @@ def retrieve(query, top_n=5):
 ```
 
 Returns a list of `(chunk_dict, cosine_score)` tuples for the top 5 most semantically similar chunks. Score is in range [0.0, 1.0] (1.0 = identical). The `i != -1` guard handles edge cases where the index has fewer vectors than `top_n`.
+
+### 4.5 Doctrine Corpus & Incremental Expansion
+
+The initial corpus was built by `build_db()` at first run. Subsequent manual expansion uses `append_docs.py`, which follows a safe append-only process rather than a full rebuild:
+
+1. **Backup first:** copies both `vector_db.json` and `vector_db.faiss` to `.bak` before writing anything.
+2. **Load existing state:** reads the current chunk list and FAISS index into memory.
+3. **Deduplication guard:** collects the set of `source` values already in the index; any file whose name appears in that set is skipped with a log message — prevents double-embedding a file that was already processed.
+4. **Append new files:** for each genuinely new file, `smart_chunk()` is called and the resulting chunks are embedded and added to the existing index.
+5. **Write only on change:** the updated JSON and FAISS files are written only if at least one new chunk was added. If nothing new was found, the process exits without touching disk.
+
+**File open mode:** `append_docs.py` opens source files with `errors='replace'` to tolerate non-UTF-8 bytes that can appear in PDF-to-text conversion output. Without this, a single stray byte crashes the entire ingestion run.
+
+**Manual pre-processing step:** before conversion, Preface, Table of Contents, Figures list, Glossary, References, and Index sections are trimmed from every source document. These sections chunk into low-value noise (repeated terms, list fragments, page references) that degrades retrieval precision without adding doctrinal content.
+
+**Current corpus (1175 chunks total):**
+
+| Manual | Description |
+|--------|-------------|
+| Original doctrine files | Initial corpus from first `build_db()` run |
+| FM 6-02 | Signal Support to Operations |
+| ATP 6-02.53 | Techniques for Tactical Radio Operations |
+| ATP 4-25.13 | Casualty Evacuation |
+| ATP 3-21.18 | Foot Marches |
+| FM 6-0 | Commander and Staff Organization and Operations |
+| FM 3-90 | Tactics |
+| FM 3-21.8 | The Infantry Rifle Platoon and Squad |
+| FM 3-25.26 | Map Reading and Land Navigation |
 
 ---
 
@@ -1002,6 +1032,12 @@ This is a deliberate contrast with OPORD Builder's fan-out design: OPORD's five 
 - OPORD Builder — five-paragraph OPORD with per-field doctrine annotation and DOCX/PDF export (lives in `server.py`, not `tools.py`)
 - Intel Fusion — multi-report ingestion with NATO admiralty ratings, LLM-driven assessment synthesis, and worst-case confidence scoring (lives in `tools.py` + three `/intel/*` routes in `server.py`; bypasses agent/router)
 
+### MGRSError on geographically invalid grids (known open gap)
+`mgrs_convert()` and `distance_bearing()` call `mgrs.MGRS().toLatLon()` without wrapping the call in a `try/except`. The `mgrs` library raises `mgrs.core.MGRSError` for grid strings that are syntactically valid (correct format, passes the regex) but geographically invalid — e.g., a grid square that does not exist in the real UTM zone layout. This was diagnosed during development but has not yet been hardened with exception handling. A syntactically valid but geographically invalid grid will cause a 500 error from the `/query` endpoint.
+
+### Intel Fusion — no persistence across restarts
+`INGESTED_REPORTS` in `tools.py` is a plain module-level list. It accumulates reports for the lifetime of the server process but is wiped on every restart of `server.py`. There is no database or file backing. This is a deliberate design choice consistent with Mephisto's single-session, airgapped deployment model — persistent intel state would require a proper store (SQLite, file, etc.) and is out of scope. Analysts using Intel Fusion should complete a full ingest → fuse → export cycle within a single server session.
+
 ### Code duplication
 `smart_chunk`, `is_header`, `load_db`, `save_db`, `retrieve`, and `add_chunk_to_database` exist in both `main.py` and `server.py`/`tools.py`. Changes to chunking logic or retrieval in the server path do not automatically apply to the CLI.
 
@@ -1019,3 +1055,20 @@ This is a deliberate contrast with OPORD Builder's fan-out design: OPORD's five 
 
 ### Deployment target
 Raspberry Pi (edge, low-power, airgapped). Every stack choice — quantized models via Ollama, FAISS, single-file HTML, Flask — was made with the constraint that it must run without internet and on minimal hardware.
+
+---
+
+## 14. Model Configuration
+
+Both model identifiers are defined as module-level constants at the top of `tools.py`:
+
+```python
+EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
+LANGUAGE_MODEL  = 'qwen2.5:7b-instruct'
+```
+
+Every `ollama.chat()` call across `tools.py` and `server.py` references `LANGUAGE_MODEL` — there are no hardcoded model strings scattered in function bodies. Swapping the chat model for any Ollama-hosted alternative is a one-line change.
+
+`LANGUAGE_MODEL` was upgraded from `qwen2.5:3b` to `qwen2.5:7b-instruct` after comparing both on real conflict-explanation output for the PACE redundancy check. The 7b-instruct variant produced consistently grounded, appropriately scoped explanations; the 3b variant tended toward vague or fabricated reasoning. The upgrade was made when PACE and Intel Fusion were introduced, as both tools depend on model output quality more than a simple RAG retrieval pass.
+
+`EMBEDDING_MODEL` is independent of `LANGUAGE_MODEL` and does not need to be changed when swapping chat models. Changing the embedding model requires rebuilding the vector database from scratch, since existing embeddings are incompatible with a different embedding space.
