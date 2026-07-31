@@ -30,6 +30,7 @@
    - 8.6 [Universal Query Bar](#86-universal-query-bar)
    - 8.7 [System Stats Widget](#87-system-stats-widget)
    - 8.8 [Intel Fusion UI](#88-intel-fusion-ui)
+   - 8.9 [Order of Battle UI](#89-order-of-battle-ui)
 9. [Data Formats](#9-data-formats)
 10. [Technology Stack](#10-technology-stack)
 11. [Startup Sequence](#11-startup-sequence)
@@ -53,6 +54,10 @@
                       │  HTTP  POST /intel/ingest
                       │  HTTP  POST /intel/fuse
                       │  HTTP  POST /intel/clear
+                      │  HTTP  GET  /orbat/list
+                      │  HTTP  POST /orbat/add
+                      │  HTTP  POST /orbat/update/<id>
+                      │  HTTP  POST /orbat/delete/<id>
                       │  HTTP  GET  /api/stats
                       │  HTTP  GET  /
                       ▼
@@ -65,6 +70,10 @@
 │   - /intel/ingest     →  ingest_report()             │
 │   - /intel/fuse       →  fuse_reports()              │
 │   - /intel/clear      →  INGESTED_REPORTS.clear()   │
+│   - /orbat/list       →  ORDER_OF_BATTLE             │
+│   - /orbat/add        →  add_unit()                  │
+│   - /orbat/update/<id>→  update_unit()               │
+│   - /orbat/delete/<id>→  delete_unit()               │
 │   - /api/stats        →  psutil metrics              │
 └─────────────────────┬────────────────────────────────┘
                       │
@@ -85,6 +94,9 @@
                          │  grid_overlay     (impl)     │
                          │  ingest_report    (impl)     │
                          │  fuse_reports     (impl)     │
+                         │  add_unit         (impl)     │
+                         │  update_unit      (impl)     │
+                         │  delete_unit      (impl)     │
                          │  generate_pace    (stub)     │
                          │  build_opord      (stub)     │
                          └──────────────┬───────────────┘
@@ -107,7 +119,7 @@ Everything runs locally. No outbound network calls are made outside of Ollama on
 | `server.py` | Entry point for the web app. Flask server, DB auto-build on cold start, serves dashboard, exposes `/query`, `/opord`, `/export/opord/*`, and `/api/stats`. |
 | `agent.py` | Thin orchestrator. Calls `route_query()` then dispatches to the matching tool. Returns a typed dict. |
 | `router.py` | Stateless keyword classifier. Maps query text to a tool name string. |
-| `tools.py` | All tool implementations. Loads the vector DB on import. Owns `CHUNKS`, `INDEX`, and `INGESTED_REPORTS` globals. Implements `ingest_report()`, `fuse_reports()`, and `_parse_and_score()` for Intel Fusion. |
+| `tools.py` | All tool implementations. Loads the vector DB on import. Owns `CHUNKS`, `INDEX`, `INGESTED_REPORTS`, and `ORDER_OF_BATTLE` globals. Implements `ingest_report()`, `fuse_reports()`, `_parse_and_score()` for Intel Fusion, and `add_unit()`, `update_unit()`, `delete_unit()` for Order of Battle. |
 | `main.py` | Alternative CLI entry point (predates the server). Contains its own copies of `smart_chunk`, `load_db`, `save_db`, `retrieve`, and `chat()` — used only when running the CLI directly. |
 | `mephisto_dashboard.html` | Self-contained single-file SPA. All CSS, HTML, and JS inline. Served by Flask at `/`. |
 | `vector_db.json` | Persisted chunk metadata list — `[{text, source, section}, ...]`. Auto-generated. |
@@ -570,6 +582,41 @@ No body required.
 ```
 Calls `INGESTED_REPORTS.clear()` in-place. The module-level list reference is shared with `ingest_report()` and `fuse_reports()` so the clear is immediately effective.
 
+**`GET /orbat/list`**
+```
+200: [ { "id": "unit_1", "callsign": "TALON-6", "classification": "friendly", "grid": "38SMB 12345 67890" }, ... ]
+```
+Returns the full `ORDER_OF_BATTLE` list. Pre-populated with 3 default units (TALON-6, RAVEN-2, UNKNOWN-1) at module load time.
+
+**`POST /orbat/add`**
+```
+Content-Type: application/json
+Body: { "callsign": "string", "classification": "friendly"|"threat", "grid": "string" }
+
+200: { "id": "unit_N", "callsign": "...", "classification": "...", "grid": "..." }
+400: { "error": "callsign required" }
+400: { "error": "classification must be \"friendly\" or \"threat\", got \"...\"" }
+400: { "error": "grid required" }
+```
+Validates all three fields. Calls `add_unit()` which assigns a sequential `unit_N` id and appends to `ORDER_OF_BATTLE`.
+
+**`POST /orbat/update/<unit_id>`**
+```
+Content-Type: application/json
+Body: { "callsign": "...", "classification": "...", "grid": "..." }  (all optional)
+
+200: { updated unit object }
+404: { "error": "unit <id> not found" }
+```
+Calls `update_unit()` — only non-null fields are applied.
+
+**`POST /orbat/delete/<unit_id>`**
+```
+200: { "status": "deleted", "id": "<unit_id>" }
+404: { "error": "unit <id> not found" }
+```
+Calls `delete_unit()` which filters `ORDER_OF_BATTLE` in place.
+
 **`GET /api/stats`**
 ```json
 {
@@ -591,7 +638,8 @@ if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
 
 from agent import run_mephisto                                              # noqa: E402
 from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, \
-                  ingest_report, fuse_reports, INGESTED_REPORTS             # noqa: E402
+                  ingest_report, fuse_reports, INGESTED_REPORTS,            \
+                  ORDER_OF_BATTLE, add_unit, update_unit, delete_unit       # noqa: E402
 ```
 
 Both imports must happen after the DB is guaranteed to exist. Importing `agent` triggers `tools.py`, which calls `load_db()` at module level. `retrieve` and `LANGUAGE_MODEL` are imported directly for use by the `/opord` route, which calls the FAISS index without going through the agent layer.
@@ -831,6 +879,41 @@ POSTs to `/intel/clear`. On success, empties `#intel-report-list` innerHTML and 
 
 The three action buttons are bound via `addEventListener` at page load alongside the other tool buttons. All three functions follow the same loading-state pattern as other tools (button text change + `disabled = true` during the request).
 
+### 8.9 Order of Battle UI
+
+The ORBAT tool has a fully custom input zone (`#orbat-input-zone`) shown exclusively when `toolId === 'orbat'` alongside the other tool-specific zones.
+
+```
+#orbat-input-zone (shown only for route "orbat")
+  ├── .orbat-add-row
+  │     ├── #orbat-new-callsign   text input (e.g. "TALON-6")
+  │     ├── #orbat-new-class      <select>  FRIENDLY | THREAT
+  │     ├── #orbat-new-grid       text input (MGRS grid)
+  │     └── #orbat-add-btn        ADD UNIT
+  └── #orbat-unit-list            growing list of unit rows
+```
+
+Each unit row (`.orbat-unit-row`) has two states — display and edit — toggled by `.is-editing`:
+- **Display state:** callsign (green), classification (green for friendly, red for threat), grid (dim)
+- **Edit state:** inline inputs for callsign, classification select, grid; SAVE / CANCEL buttons
+
+**`loadOrbat()`**
+Called whenever the ORBAT tool is opened (`showTool()` with `isOrbat === true`). GETs `/orbat/list` and renders all existing units into `#orbat-unit-list` via `orbatUnitRowHTML()`.
+
+**`addUnit()`**
+Reads the three add-row inputs, POSTs to `/orbat/add`. On success, appends the returned unit row to `#orbat-unit-list` and clears the callsign and grid inputs (classification dropdown retains its value).
+
+**`editUnitRow(unitId)` / `cancelEditRow(unitId)`**
+Toggles `.is-editing` on the target row, showing/hiding the edit inputs vs. display spans.
+
+**`saveUnitRow(unitId)`**
+Reads the edit inputs from the row, POSTs to `/orbat/update/<unitId>`. On success, replaces the entire row's `outerHTML` with a freshly rendered `orbatUnitRowHTML()` call (exits edit mode automatically).
+
+**`deleteUnitRow(unitId)`**
+POSTs to `/orbat/delete/<unitId>`. On success, removes the row from the DOM via `element.remove()`.
+
+All async functions display errors in `#tool-error` on failure, consistent with other tool panels.
+
 ---
 
 ## 9. Data Formats
@@ -933,6 +1016,20 @@ Confidence tag format: `{worst_reliability}{worst_credibility}` using NATO admir
 { "status": "cleared", "count": 0 }
 ```
 
+### `/orbat/list` response / unit object
+```json
+[
+  { "id": "unit_1", "callsign": "TALON-6",   "classification": "friendly", "grid": "38SMB 12345 67890" },
+  { "id": "unit_2", "callsign": "RAVEN-2",   "classification": "friendly", "grid": "38SMB 12800 68100" },
+  { "id": "unit_3", "callsign": "UNKNOWN-1", "classification": "threat",   "grid": "38SMB 14000 69500" }
+]
+```
+
+### `/orbat/delete` response
+```json
+{ "status": "deleted", "id": "unit_2" }
+```
+
 ### `/api/stats` response
 ```json
 { "cpu": 45.2, "mem": 67.1, "temp": null, "uptime": 3623.4, "host": "MacBook-Pro" }
@@ -1021,7 +1118,6 @@ This is a deliberate contrast with OPORD Builder's fan-out design: OPORD's five 
 
 ### Unimplemented tools (stubs)
 - `build_opord` — stub in `tools.py`. The real OPORD builder is the `/opord` server route; the stub exists only to satisfy the `TOOL_MAP` signature and is never called in normal operation.
-- `orbat` (Order of Battle) — dashboard menu item exists at route `orbat`, but no backend tool or server route is implemented. No router keyword matches it.
 
 **Fully implemented tools:**
 - `rag_search` — doctrine retrieval + LLM synthesis
@@ -1031,12 +1127,16 @@ This is a deliberate contrast with OPORD Builder's fan-out design: OPORD's five 
 - `generate_pace` — 4-tier PACE plan with fictional CEOI default and rule-based transport redundancy check (see §6 and §12)
 - OPORD Builder — five-paragraph OPORD with per-field doctrine annotation and DOCX/PDF export (lives in `server.py`, not `tools.py`)
 - Intel Fusion — multi-report ingestion with NATO admiralty ratings, LLM-driven assessment synthesis, and worst-case confidence scoring (lives in `tools.py` + three `/intel/*` routes in `server.py`; bypasses agent/router)
+- Order of Battle — CRUD unit tracker with friendly/threat classification and MGRS grids; four `/orbat/*` routes in `server.py`, `add_unit`/`update_unit`/`delete_unit` in `tools.py`, inline-edit UI in dashboard (bypasses agent/router)
 
 ### MGRSError on geographically invalid grids (known open gap)
 `mgrs_convert()` and `distance_bearing()` call `mgrs.MGRS().toLatLon()` without wrapping the call in a `try/except`. The `mgrs` library raises `mgrs.core.MGRSError` for grid strings that are syntactically valid (correct format, passes the regex) but geographically invalid — e.g., a grid square that does not exist in the real UTM zone layout. This was diagnosed during development but has not yet been hardened with exception handling. A syntactically valid but geographically invalid grid will cause a 500 error from the `/query` endpoint.
 
 ### Intel Fusion — no persistence across restarts
 `INGESTED_REPORTS` in `tools.py` is a plain module-level list. It accumulates reports for the lifetime of the server process but is wiped on every restart of `server.py`. There is no database or file backing. This is a deliberate design choice consistent with Mephisto's single-session, airgapped deployment model — persistent intel state would require a proper store (SQLite, file, etc.) and is out of scope. Analysts using Intel Fusion should complete a full ingest → fuse → export cycle within a single server session.
+
+### Order of Battle — no persistence across restarts
+`ORDER_OF_BATTLE` in `tools.py` is a plain module-level list pre-populated with 3 default units. Units added, edited, or deleted during a session are lost on server restart. Same deliberate design rationale as Intel Fusion — a proper store would be needed for cross-session persistence.
 
 ### Code duplication
 `smart_chunk`, `is_header`, `load_db`, `save_db`, `retrieve`, and `add_chunk_to_database` exist in both `main.py` and `server.py`/`tools.py`. Changes to chunking logic or retrieval in the server path do not automatically apply to the CLI.

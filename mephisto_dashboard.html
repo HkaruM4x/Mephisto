@@ -944,6 +944,84 @@
   margin-left: auto;
 }
 
+/* ── Order of Battle input zone ── */
+#orbat-input-zone {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.orbat-add-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.orbat-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.orbat-add-label {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--green-dim);
+}
+
+.orbat-add-field input,
+.orbat-add-field select {
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+#orbat-add-btn { padding: 6px 16px; }
+
+#orbat-unit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.orbat-unit-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  padding: 4px 8px;
+  border-left: 1px solid var(--green-dim);
+}
+
+.orbat-unit-row.is-editing { border-left-color: var(--green); }
+
+.orbat-callsign { color: var(--green); min-width: 90px; flex-shrink: 0; }
+.orbat-class-friendly { color: #00ff88; min-width: 72px; flex-shrink: 0; }
+.orbat-class-threat    { color: #ff4444; min-width: 72px; flex-shrink: 0; }
+.orbat-grid { color: var(--green-dim); flex: 1; }
+
+.orbat-edit-inputs {
+  display: none;
+  gap: 6px;
+  flex: 1;
+  align-items: center;
+}
+
+.orbat-edit-inputs input,
+.orbat-edit-inputs select {
+  padding: 3px 7px;
+  font-size: 10px;
+  flex: 1;
+}
+
+.orbat-unit-row.is-editing .orbat-display { display: none; }
+.orbat-unit-row.is-editing .orbat-edit-inputs { display: flex; }
+
+.orbat-action-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.orbat-btn { font-size: 9px; padding: 3px 8px; letter-spacing: 1px; }
+
 @media (max-width: 1280px) {
   #app { padding: 0 24px; }
   .menu-item { width: 180px; }
@@ -1274,6 +1352,29 @@
         <button class="intel-btn btn-outline" id="intel-fuse-btn">FUSE REPORTS</button>
         <button class="intel-btn btn-outline" id="intel-clear-btn">CLEAR ALL</button>
       </div>
+    </div>
+
+    <!-- Order of Battle input zone — shown only for orbat tool -->
+    <div id="orbat-input-zone">
+      <div class="orbat-add-row">
+        <div class="orbat-add-field">
+          <div class="orbat-add-label">CALLSIGN</div>
+          <input id="orbat-new-callsign" class="form-control" type="text" placeholder="TALON-6">
+        </div>
+        <div class="orbat-add-field">
+          <div class="orbat-add-label">CLASSIFICATION</div>
+          <select id="orbat-new-class" class="form-control">
+            <option value="friendly">FRIENDLY</option>
+            <option value="threat">THREAT</option>
+          </select>
+        </div>
+        <div class="orbat-add-field">
+          <div class="orbat-add-label">GRID (MGRS)</div>
+          <input id="orbat-new-grid" class="form-control" type="text" placeholder="38SMB 12345 67890">
+        </div>
+        <button id="orbat-add-btn" class="btn-outline">ADD UNIT</button>
+      </div>
+      <div id="orbat-unit-list"></div>
     </div>
 
     <!-- PACE input zone — shown only for pace tool -->
@@ -1634,11 +1735,13 @@
     const isOPORD = toolId === 'opord';
     const isPACE = toolId === 'pace';
     const isIntel = toolId === 'intel';
+    const isOrbat = toolId === 'orbat';
     document.getElementById('mgrs-mode-zone').style.display = isMGRS ? 'flex' : 'none';
-    document.getElementById('normal-input-bar').style.display = (!isMGRS && !isOPORD && !isPACE && !isIntel) ? 'block' : 'none';
+    document.getElementById('normal-input-bar').style.display = (!isMGRS && !isOPORD && !isPACE && !isIntel && !isOrbat) ? 'block' : 'none';
     document.getElementById('opord-input-zone').style.display = isOPORD ? 'flex' : 'none';
     document.getElementById('pace-input-zone').style.display = isPACE ? 'flex' : 'none';
     document.getElementById('intel-input-zone').style.display = isIntel ? 'flex' : 'none';
+    document.getElementById('orbat-input-zone').style.display = isOrbat ? 'flex' : 'none';
     document.getElementById('opord-export-bar').style.display = 'none';
 
     if (isMGRS) {
@@ -1662,6 +1765,8 @@
       prefillPACE();
     } else if (isIntel) {
       document.getElementById('intel-report-text').focus();
+    } else if (isOrbat) {
+      loadOrbat();
     } else {
       const normalInput = document.getElementById('tool-input-normal');
       if (query) {
@@ -2265,6 +2370,113 @@
   document.getElementById('intel-ingest-btn').addEventListener('click', ingestReport);
   document.getElementById('intel-fuse-btn').addEventListener('click', fuseReports);
   document.getElementById('intel-clear-btn').addEventListener('click', clearIntel);
+
+  // ── Order of Battle ──
+  function orbatUnitRowHTML(unit) {
+    const cls = unit.classification === 'friendly' ? 'orbat-class-friendly' : 'orbat-class-threat';
+    return `
+      <div class="orbat-unit-row" id="orbat-row-${unit.id}" data-unit-id="${unit.id}">
+        <span class="orbat-display orbat-callsign">${unit.callsign}</span>
+        <span class="orbat-display ${cls}">${unit.classification.toUpperCase()}</span>
+        <span class="orbat-display orbat-grid">${unit.grid}</span>
+        <div class="orbat-edit-inputs">
+          <input class="form-control orbat-edit-callsign" type="text" value="${unit.callsign}" placeholder="Callsign">
+          <select class="form-control orbat-edit-class">
+            <option value="friendly"${unit.classification === 'friendly' ? ' selected' : ''}>FRIENDLY</option>
+            <option value="threat"${unit.classification === 'threat' ? ' selected' : ''}>THREAT</option>
+          </select>
+          <input class="form-control orbat-edit-grid" type="text" value="${unit.grid}" placeholder="MGRS grid">
+          <button class="orbat-btn btn-outline" onclick="saveUnitRow('${unit.id}')">SAVE</button>
+          <button class="orbat-btn btn-outline" onclick="cancelEditRow('${unit.id}')">CANCEL</button>
+        </div>
+        <div class="orbat-action-btns">
+          <button class="orbat-btn btn-outline edit-btn" onclick="editUnitRow('${unit.id}')">EDIT</button>
+          <button class="orbat-btn btn-outline" onclick="deleteUnitRow('${unit.id}')">DELETE</button>
+        </div>
+      </div>`;
+  }
+
+  async function loadOrbat() {
+    try {
+      const res = await fetch('/orbat/list');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const units = await res.json();
+      const list = document.getElementById('orbat-unit-list');
+      list.innerHTML = units.map(orbatUnitRowHTML).join('');
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// ORBAT LOAD ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
+  async function addUnit() {
+    const callsign = document.getElementById('orbat-new-callsign').value.trim();
+    const classification = document.getElementById('orbat-new-class').value;
+    const grid = document.getElementById('orbat-new-grid').value.trim();
+    if (!callsign || !grid) return;
+
+    try {
+      const res = await fetch('/orbat/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callsign, classification, grid })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const unit = await res.json();
+      document.getElementById('orbat-unit-list').insertAdjacentHTML('beforeend', orbatUnitRowHTML(unit));
+      document.getElementById('orbat-new-callsign').value = '';
+      document.getElementById('orbat-new-grid').value = '';
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// ADD ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
+  function editUnitRow(unitId) {
+    const row = document.getElementById('orbat-row-' + unitId);
+    row.classList.add('is-editing');
+    row.querySelector('.edit-btn').style.display = 'none';
+  }
+
+  function cancelEditRow(unitId) {
+    const row = document.getElementById('orbat-row-' + unitId);
+    row.classList.remove('is-editing');
+    row.querySelector('.edit-btn').style.display = '';
+  }
+
+  async function saveUnitRow(unitId) {
+    const row = document.getElementById('orbat-row-' + unitId);
+    const callsign = row.querySelector('.orbat-edit-callsign').value.trim();
+    const classification = row.querySelector('.orbat-edit-class').value;
+    const grid = row.querySelector('.orbat-edit-grid').value.trim();
+
+    try {
+      const res = await fetch(`/orbat/update/${unitId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callsign, classification, grid })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const unit = await res.json();
+      row.outerHTML = orbatUnitRowHTML(unit);
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// SAVE ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
+  async function deleteUnitRow(unitId) {
+    try {
+      const res = await fetch(`/orbat/delete/${unitId}`, { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      document.getElementById('orbat-row-' + unitId).remove();
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// DELETE ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
+  document.getElementById('orbat-add-btn').addEventListener('click', addUnit);
 
   document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
   document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);

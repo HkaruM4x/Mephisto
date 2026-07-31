@@ -116,7 +116,7 @@ if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
     build_db()
 
 from agent import run_mephisto  # noqa: E402 — intentional late import
-from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, INGESTED_REPORTS  # noqa: E402
+from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, INGESTED_REPORTS, ORDER_OF_BATTLE, add_unit, update_unit, delete_unit  # noqa: E402
 import tempfile
 
 
@@ -294,6 +294,50 @@ def export_opord_pdf():
             os.unlink(tmp.name)
         except Exception:
             pass
+
+
+VALID_CLASSIFICATION = {'friendly', 'threat'}
+
+@app.route('/orbat/list', methods=['GET'])
+def orbat_list():
+    return jsonify(ORDER_OF_BATTLE)
+
+@app.route('/orbat/add', methods=['POST'])
+def orbat_add():
+    data = request.get_json(silent=True) or {}
+    callsign = data.get('callsign', '').strip()
+    classification = data.get('classification', '').strip().lower()
+    grid = data.get('grid', '').strip()
+
+    if not callsign:
+        return jsonify({'error': 'callsign required'}), 400
+    if classification not in VALID_CLASSIFICATION:
+        return jsonify({'error': f'classification must be "friendly" or "threat", got "{classification}"'}), 400
+    if not grid:
+        return jsonify({'error': 'grid required'}), 400
+
+    unit = add_unit(callsign, classification, grid)
+    return jsonify(unit)
+
+@app.route('/orbat/update/<unit_id>', methods=['POST'])
+def orbat_update(unit_id):
+    data = request.get_json(silent=True) or {}
+    result = update_unit(
+        unit_id,
+        callsign=data.get('callsign'),
+        classification=data.get('classification'),
+        grid=data.get('grid'),
+    )
+    if result is None:
+        return jsonify({'error': f'unit {unit_id} not found'}), 404
+    return jsonify(result)
+
+@app.route('/orbat/delete/<unit_id>', methods=['POST'])
+def orbat_delete(unit_id):
+    success = delete_unit(unit_id)
+    if not success:
+        return jsonify({'error': f'unit {unit_id} not found'}), 404
+    return jsonify({'status': 'deleted', 'id': unit_id})
 
 
 VALID_RELIABILITY = set('ABCDEF')
