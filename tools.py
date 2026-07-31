@@ -10,6 +10,15 @@ CHUNKS = []
 INDEX = faiss.IndexFlatIP(VECTOR_DIM)
 INGESTED_REPORTS = []
 
+ORDER_OF_BATTLE = []
+
+DEFAULT_UNITS = [
+    {"id": "unit_1", "callsign": "TALON-6",   "classification": "friendly", "grid": "38SMB 12345 67890"},
+    {"id": "unit_2", "callsign": "RAVEN-2",   "classification": "friendly", "grid": "38SMB 12800 68100"},
+    {"id": "unit_3", "callsign": "UNKNOWN-1", "classification": "threat",   "grid": "38SMB 14000 69500"},
+]
+ORDER_OF_BATTLE.extend(DEFAULT_UNITS)
+
 RELIABILITY_ORDER = "ABCDEF"
 CREDIBILITY_ORDER = "123456"
 DB_FILE = '/Users/hk/Bigproject/vector_db.json'
@@ -304,6 +313,30 @@ def _parse_and_score(raw: str) -> list:
             "confidence": f"{worst_reliability}{worst_credibility}",
         })
     return results
+
+
+def add_unit(callsign: str, classification: str, grid: str) -> dict:
+    unit_id = f"unit_{len(ORDER_OF_BATTLE) + 1}"
+    unit = {"id": unit_id, "callsign": callsign, "classification": classification, "grid": grid}
+    ORDER_OF_BATTLE.append(unit)
+    return unit
+
+
+def update_unit(unit_id: str, callsign: str = None, classification: str = None, grid: str = None):
+    for u in ORDER_OF_BATTLE:
+        if u["id"] == unit_id:
+            if callsign: u["callsign"] = callsign
+            if classification: u["classification"] = classification
+            if grid: u["grid"] = grid
+            return u
+    return None
+
+
+def delete_unit(unit_id: str) -> bool:
+    global ORDER_OF_BATTLE
+    before = len(ORDER_OF_BATTLE)
+    ORDER_OF_BATTLE = [u for u in ORDER_OF_BATTLE if u["id"] != unit_id]
+    return len(ORDER_OF_BATTLE) < before
 
 
 def generate_pace(query: str) -> str:
