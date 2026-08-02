@@ -116,7 +116,7 @@ if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
     build_db()
 
 from agent import run_mephisto  # noqa: E402 — intentional late import
-from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, INGESTED_REPORTS, ORDER_OF_BATTLE, add_unit, update_unit, delete_unit  # noqa: E402
+from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, INGESTED_REPORTS, ORDER_OF_BATTLE, add_unit, update_unit, delete_unit, wrap_untrusted  # noqa: E402
 import tempfile
 
 
@@ -173,9 +173,9 @@ def _build_opord_field(field_name, analyst_text):
         f"You are a military doctrine advisor reviewing the {field_name.upper().replace('_', ' ')} "
         f"paragraph of an Operations Order.\n\n"
         f"Doctrine extracts:\n{context}\n\n"
-        f"Analyst text:\n{analyst_text}\n\n"
-        f"Provide 1-2 sentences of doctrinal considerations relevant to the analyst's text. "
-        f"If none apply, reply exactly: No additional considerations."
+        f"{wrap_untrusted(analyst_text, 'ANALYST_TEXT')}\n\n"
+        f"In 1-2 sentences, note any doctrinal considerations the analyst may have missed. "
+        f"If none, say 'No additional considerations.'"
     )
     try:
         resp = ollama.chat(
