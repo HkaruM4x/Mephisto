@@ -89,7 +89,7 @@ Backs up the existing index, embeds only new files, and appends them — existin
 
 **Intel Fusion** — Ingests multiple intelligence reports, each tagged with a NATO Admiralty-scale reliability (A–F) and credibility (1–6) rating supplied by the analyst. A dedicated fuse step sends all reports to the LLM, which groups them into distinct assessments. Each assessment's confidence tag is computed deterministically by taking the worst-case reliability and credibility across its supporting reports — the model never infers a confidence level.
 
-**Order of Battle** — Dashboard UI exists; backend not yet implemented.
+**Order of Battle** — Maintains a live unit registry with full CRUD operations (add, update, delete). Persists an in-memory list of units with callsign, classification, and grid. The dashboard displays the roster and allows adding/editing/removing entries via the `/orbat/*` API routes.
 
 ---
 
@@ -102,7 +102,7 @@ Backs up the existing index, embeds only new files, and appends them — existin
 | PACE Plan | `pace` | Fully implemented |
 | OPORD Builder | `opord` | Fully implemented |
 | Intel Fusion | `intel` | Fully implemented |
-| Order of Battle | `orbat` | UI only — backend stub |
+| Order of Battle | `orbat` | Fully implemented |
 
 The dashboard supports 4 color themes (green, blue, red, white) switchable at runtime.
 

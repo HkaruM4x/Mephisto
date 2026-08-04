@@ -5,7 +5,7 @@ A local RAG (Retrieval-Augmented Generation) chatbot that answers military tacti
 
 ## Architecture
 - **Embedding model:** `hf.co/CompendiumLabs/bge-base-en-v1.5-gguf` (768-dim, via Ollama)
-- **Language model:** `qwen2.5:3b` (via Ollama)
+- **Language model:** `qwen2.5:7b-instruct` (via Ollama)
 - **Vector store:** FAISS `IndexFlatIP` with L2-normalized vectors (cosine similarity)
 - **Persistence:** `vector_db.json` (text chunks) + `vector_db.faiss` (index)
 - **UI:** NiceGUI terminal-style chat (black background, green text)
@@ -15,7 +15,7 @@ A local RAG (Retrieval-Augmented Generation) chatbot that answers military tacti
 - `server.py` — Flask API server; exposes `/query` endpoint consumed by the dashboard
 - `agent.py` — `run_mephisto()`: routes query → calls the right tool → returns `{routed_to, answer}`
 - `router.py` — keyword-based router: picks tool based on query content
-- `tools.py` — tool implementations: `rag_search`, `mgrs_convert`, `generate_pace`, `build_opord`; loads the vector DB on import
+- `tools.py` — tool implementations: `rag_search`, `mgrs_convert`, `generate_pace`, `build_opord`, `intel_fusion`, `order_of_battle`; loads the vector DB on import
 - `mephisto_dashboard.html` — standalone tactical terminal dashboard; 6 module menu, color themes, radar/waveform visuals
 - `vector_db.json` / `vector_db.faiss` — persisted vector DB (auto-generated, do not hand-edit)
 - `*.txt` — doctrine source documents ingested on first run
@@ -33,14 +33,20 @@ A local RAG (Retrieval-Augmented Generation) chatbot that answers military tacti
 ## Router keywords
 | Tool | Keywords |
 |------|----------|
-| `mgrs_convert` | mgrs, grid, coordinate |
+| `distance_bearing` | distance, bearing |
+| `grid_overlay` | zone, square, breakdown, grid zone, 100k square |
+| `mgrs_convert` | mgrs, grid, coordinate, convert, lat, lon, latitude, longitude; or bare MGRS regex |
 | `generate_pace` | pace, comms, comms plan |
 | `build_opord` | opord, operations order, fragmentary |
 | `rag_search` | *(default fallback)* |
 
 ## Tool status
 - `rag_search` — fully implemented
-- `mgrs_convert`, `generate_pace`, `build_opord`, `intel_fusion`, `order_of_battle` — placeholder stubs
+- `mgrs_convert` — fully implemented (MGRS ↔ lat/lon, distance/bearing, grid breakdown)
+- `generate_pace` — fully implemented (editable PACE plan, rule-based redundancy check)
+- `build_opord` — fully implemented (5-paragraph OPORD, doctrine retrieval per paragraph, DOCX/PDF export)
+- `intel_fusion` — fully implemented (multi-report ingestion, NATO Admiralty scoring, LLM synthesis)
+- `order_of_battle` — fully implemented (CRUD unit registry via `/orbat/*` API routes)
 
 ## Dashboard modules (mephisto_dashboard.html)
 - 6 menu items: Doctrine Search, MGRS Convert, PACE Plan, OPORD Builder, Intel Fusion, Order of Battle
