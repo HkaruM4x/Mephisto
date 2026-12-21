@@ -7,6 +7,9 @@ import faiss
 import ollama
 from collections import Counter
 from flask import Flask, request, jsonify, send_file
+from flask import request
+import secrets
+
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
 VECTOR_DIM = 768
@@ -123,6 +126,17 @@ import tempfile
 # ── Flask app ─────────────────────────────────────────────────────────────────
 
 app = Flask(__name__)
+
+PASSWORD = os.environ["MEPHISTO_PASSWORD"]
+
+
+
+@app.before_request
+def require_login():
+    auth = request.authorization
+    if auth and secrets.compare_digest((auth.password or "").encode(), PASSWORD.encode()):
+        return              # let them in
+    return "Login required", 401, {"WWW-Authenticate": 'Basic realm="Mephisto"'}
 
 import psutil, time, socket
 START_TIME = time.time()
