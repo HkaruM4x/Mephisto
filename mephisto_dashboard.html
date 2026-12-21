@@ -27,29 +27,6 @@
     user-select: none;
   }
 
-  /* ── Grid background ── */
-  #grid-bg {
-    position: fixed;
-    inset: 0;
-    background-size: 40px 40px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  /* ── Scanline overlay ── */
-  #scanlines {
-    position: fixed;
-    inset: 0;
-    background: repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      rgba(0,0,0,0.18) 2px,
-      rgba(0,0,0,0.18) 4px
-    );
-    pointer-events: none;
-    z-index: 10;
-  }
 
   /* ── Views ── */
   #view-dashboard {
@@ -83,7 +60,6 @@
     font-size: 13px;
     letter-spacing: 6px;
     color: var(--green);
-    text-shadow: 0 0 10px var(--green);
   }
 
   #topbar .status-indicators {
@@ -126,116 +102,18 @@
     height: 100%; min-height: 0;
   }
 
-  /* ── Left: Orb / emblem ── */
-  #emblem-zone {
-    position: absolute;
-    left: 18%;
-    top: 50%;
-    transform: translate(-50%, -42%);
+  /* ── Menu ── */
+  #menu-zone {
     display: flex;
     flex-direction: column;
-    align-items: center;
     justify-content: center;
-    gap: 20px;
-  }
-
-  #orb-wrap {
-    position: relative;
-    width: clamp(160px, 18vw, 240px);
-    height: clamp(160px, 18vw, 240px);
-  }
-
-  #orb {
-    width: clamp(160px, 18vw, 240px);
-    height: clamp(160px, 18vw, 240px);
-    border-radius: 50%;
-    background: radial-gradient(circle at 38% 35%,
-      rgba(var(--rgb), 0.55) 0%,
-      rgba(var(--rgb), 0.3) 30%,
-      rgba(var(--rgb), 0.2) 60%,
-      transparent 75%
-    );
-    box-shadow:
-      0 0 40px rgba(var(--rgb), 0.4),
-      0 0 80px rgba(var(--rgb), 0.15),
-      inset 0 0 40px rgba(var(--rgb), 0.1);
-    animation: orb-breathe 4s ease-in-out infinite;
-    position: relative;
-    z-index: 2;
-  }
-
-  @keyframes orb-breathe {
-    0%, 100% { box-shadow: 0 0 40px rgba(var(--rgb),0.4), 0 0 80px rgba(var(--rgb),0.15), inset 0 0 40px rgba(var(--rgb),0.1); }
-    50%       { box-shadow: 0 0 60px rgba(var(--rgb),0.6), 0 0 120px rgba(var(--rgb),0.25), inset 0 0 60px rgba(var(--rgb),0.2); }
-  }
-
-  /* Rotating ring around orb */
-  #orb-ring {
-    position: absolute;
-    inset: clamp(-9px, -0.85vw, -11px);
-    border-radius: 50%;
-    border: 1px solid rgba(var(--rgb), 0.3);
-    border-top-color: var(--green);
-    animation: ring-spin 8s linear infinite;
-    z-index: 3;
-  }
-
-  #orb-ring-2 {
-    position: absolute;
-    inset: clamp(-18px, -1.7vw, -22px);
-    border-radius: 50%;
-    border: 1px solid rgba(var(--rgb), 0.12);
-    border-bottom-color: rgba(var(--rgb), 0.4);
-    animation: ring-spin 14s linear infinite reverse;
-    z-index: 3;
-  }
-
-  @keyframes ring-spin {
-    from { transform: rotate(0deg); }
-    to   { transform: rotate(360deg); }
-  }
-
-  /* M glyph inside orb */
-  #orb-letter {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 72px;
-    font-weight: bold;
-    letter-spacing: -4px;
-    color: rgba(var(--rgb), 0.9);
-    text-shadow: 0 0 20px var(--green), 0 0 40px rgba(var(--rgb), 0.5);
-    z-index: 4;
-  }
-
-  #emblem-label {
-    font-size: 10px;
-    letter-spacing: 4px;
-    color: var(--green-dim);
-    text-align: center;
-  }
-
-  /* Waveform */
-  #waveform {
-    width: 180px;
-    height: 32px;
-    opacity: 0.6;
-  }
-
-  /* ── Right: Menu ── */
-  #menu-zone {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: visible;
+    gap: 8px;
+    height: 100%;
+    padding-left: 40px;
   }
 
   .menu-item {
-    position: absolute;
     width: clamp(180px, 20vw, 250px);
-    transform-origin: left center;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -245,36 +123,11 @@
     background: rgba(0,0,0,0.35);
     backdrop-filter: blur(2px);
     cursor: pointer;
-    pointer-events: all;
     transition: all 0.15s ease, scale 0.15s ease, box-shadow 0.2s ease;
     overflow: hidden;
     scale: 1;
   }
 
-  /* Corner brackets */
-  .menu-item::before,
-  .menu-item::after {
-    content: '';
-    position: absolute;
-    width: 10px; height: 10px;
-    opacity: 0;
-    transition: opacity 0.15s;
-  }
-  .menu-item::before {
-    top: 3px; left: 3px;
-    border-top: 1px solid var(--green);
-    border-left: 1px solid var(--green);
-  }
-  .menu-item::after {
-    bottom: 3px; right: 3px;
-    border-bottom: 1px solid var(--green);
-    border-right: 1px solid var(--green);
-  }
-
-  .menu-item:hover::before,
-  .menu-item:hover::after {
-    opacity: 1;
-  }
 
 .menu-item:hover:not(.active) {
     background: rgba(var(--rgb), 0.08);
@@ -285,14 +138,6 @@
   }
 
 
-  .menu-item { opacity: 0; animation: arc-in 0.4s ease forwards; }
-  .menu-item:nth-child(1) { animation-delay: 0.05s; }
-  .menu-item:nth-child(2) { animation-delay: 0.13s; }
-  .menu-item:nth-child(3) { animation-delay: 0.21s; }
-  .menu-item:nth-child(4) { animation-delay: 0.29s; }
-  .menu-item:nth-child(5) { animation-delay: 0.37s; }
-  .menu-item:nth-child(6) { animation-delay: 0.45s; }
-  @keyframes arc-in { from { opacity: 0; } to { opacity: 1; } }
 
   .menu-bullet {
     width: 8px; height: 8px;
@@ -318,11 +163,6 @@
     letter-spacing: 3px;
     color: var(--green);
     text-transform: uppercase;
-    transition: text-shadow 0.15s;
-  }
-
-  .menu-item:hover .menu-title {
-    text-shadow: 0 0 10px var(--green);
   }
 
   .menu-arrow {
@@ -346,10 +186,6 @@
     border-top: 1px solid var(--green-dim);
   }
 
-  @keyframes input-breathe {
-    0%, 100% { box-shadow: 0 0 12px rgba(var(--rgb), 0.18), inset 0 0 10px rgba(var(--rgb), 0.03); }
-    50%      { box-shadow: 0 0 20px rgba(var(--rgb), 0.3),  inset 0 0 16px rgba(var(--rgb), 0.08); }
-  }
 
   #query-hint {
     font-size: 9px;
@@ -423,58 +259,6 @@
   .color-swatch:hover { transform: scale(1.3); }
   .color-swatch.active { border: 2px solid #fff; }
 
-  /* ── Radar canvas ── */
-  #radar {
-    position: absolute;
-    inset: -60px;
-    width: calc(220px + 120px);
-    height: calc(220px + 120px);
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.35;
-  }
-
-  /* ── Boot sequence overlay ── */
-  #boot {
-    position: fixed;
-    inset: 0;
-    background: #000;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-size: 11px;
-    letter-spacing: 2px;
-    color: var(--green-dim);
-    animation: boot-out 0.4s ease 1.8s forwards;
-  }
-
-  #boot .boot-title {
-    font-size: 28px;
-    letter-spacing: 10px;
-    color: var(--green);
-    text-shadow: 0 0 20px var(--green);
-    margin-bottom: 20px;
-  }
-
-  .boot-line {
-    opacity: 0;
-    animation: fade-in-line 0.2s ease forwards;
-  }
-  .boot-line:nth-child(2) { animation-delay: 0.3s; }
-  .boot-line:nth-child(3) { animation-delay: 0.6s; }
-  .boot-line:nth-child(4) { animation-delay: 0.9s; }
-  .boot-line:nth-child(5) { animation-delay: 1.2s; }
-
-  @keyframes fade-in-line {
-    to { opacity: 1; }
-  }
-
-  @keyframes boot-out {
-    to { opacity: 0; pointer-events: none; }
-  }
 
   /* ── Tool View ── */
   #view-tool {
@@ -509,7 +293,6 @@
     font-size: 13px;
     letter-spacing: 6px;
     color: var(--green);
-    text-shadow: 0 0 10px var(--green);
   }
 
   #tool-title-zone {
@@ -522,7 +305,6 @@
     font-size: clamp(16px, 2vw, 24px);
     letter-spacing: 8px;
     color: var(--green);
-    text-shadow: 0 0 20px var(--green), 0 0 40px rgba(var(--rgb), 0.3);
     text-transform: uppercase;
     margin-bottom: 6px;
   }
@@ -567,12 +349,6 @@
     border-color: var(--green) !important;
     color: var(--green) !important;
     pointer-events: none;
-    animation: btn-pulse 1.3s ease-in-out infinite;
-  }
-
-  @keyframes btn-pulse {
-    0%, 100% { box-shadow: 0 0 8px rgba(var(--rgb), 0.25); }
-    50%      { box-shadow: 0 0 18px rgba(var(--rgb), 0.5), inset 0 0 10px rgba(var(--rgb), 0.15); }
   }
 
   #tool-processing {
@@ -621,7 +397,6 @@
     letter-spacing: 3px;
     font-size: 11px;
     margin-bottom: 12px;
-    text-shadow: 0 0 8px rgba(var(--rgb), 0.5);
   }
 
   #tool-answer {
@@ -677,7 +452,7 @@
   color: var(--green);
 }
 
-/* ── Right zone: globe + stats ── */
+/* ── Right zone: sys stats ── */
 #right-zone {
   position: absolute;
   right: 0;
@@ -690,13 +465,6 @@
   z-index: 2;
 }
 
-#globe-canvas {
-  width: clamp(140px, 14vw, 190px);
-  height: clamp(140px, 14vw, 190px);
-  display: block;
-  margin: 0 auto;
-  opacity: 0.7;
-}
 
 #sys-stats {
   font-size: 10px;
@@ -1047,7 +815,7 @@
   background: var(--panel-bg); border: 1px solid var(--green-dim);
   padding: 10px 16px; transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input-bar:focus-within { border-color: var(--green); animation: input-breathe 2.8s ease-in-out infinite; }
+.input-bar:focus-within { border-color: var(--green); }
 .input-prompt { color: var(--green); font-size: 13px; flex-shrink: 0; }
 .input-field { flex: 1; background: transparent; border: none; outline: none; color: var(--green); font-family: var(--font-mono); font-size: 13px; letter-spacing: 1px; caret-color: var(--green); }
 .input-field::placeholder { color: var(--green-dim); }
@@ -1073,15 +841,6 @@
 </head>
 <body>
 
-<!-- Boot sequence -->
-<div id="boot">
-  <div class="boot-title">MEPHISTO</div>
-  <div class="boot-line">// INITIALIZING LOCAL INFERENCE ENGINE...</div>
-  <div class="boot-line">// VECTOR INDEX LOADED — 512 DOCTRINE CHUNKS</div>
-  <div class="boot-line">// NETWORK STATUS: AIRGAPPED ✓</div>
-  <div class="boot-line">// SYSTEM READY</div>
-</div>
-
 <!-- HUD corner brackets (shared across all views) -->
 <div id="hud-tl"></div>
 <div id="hud-tr"></div>
@@ -1100,10 +859,6 @@
   <div class="color-swatch" data-green="#ff2244" data-dim="#aa1122" data-dark="#2a0008" style="background:#ff2244;" title="Red"></div>
   <div class="color-swatch" data-green="#ffffff" data-dim="#aaaaaa" data-dark="#333333" style="background:#ffffff;" title="White"></div>
 </div>
-
-<!-- Grid background + scanlines (shared) -->
-<div id="grid-bg"></div>
-<div id="scanlines"></div>
 
 <!-- ══════════════════════════════════════════════════════════
      DASHBOARD VIEW
@@ -1125,20 +880,7 @@
   <!-- Main content -->
   <div id="main">
 
-    <!-- Left: Orb emblem -->
-    <div id="emblem-zone">
-      <div id="orb-wrap">
-        <canvas id="radar" width="340" height="340"></canvas>
-        <div id="orb"></div>
-        <div id="orb-ring"></div>
-        <div id="orb-ring-2"></div>
-        <div id="orb-letter">M</div>
-      </div>
-      <div id="emblem-label">MILITARY AI AGENT<br>LOCAL / AIRGAPPED</div>
-      <canvas id="waveform" width="180" height="32"></canvas>
-    </div>
-
-    <!-- Right: Menu -->
+    <!-- Menu -->
     <div id="menu-zone">
       <div class="menu-item" data-route="rag">
         <div class="menu-bullet"></div>
@@ -1189,9 +931,8 @@
       </div>
     </div>
 
-    <!-- Right: Globe + sys stats -->
+    <!-- Right: Sys stats -->
     <div id="right-zone">
-      <canvas id="globe-canvas" width="180" height="180"></canvas>
       <div id="sys-stats">
         <div class="stat-row">
           <div class="stat-header">
@@ -1485,98 +1226,6 @@
     return {r,g,b};
   }
 
-  // ── Radar sweep ──
-  const radar = document.getElementById('radar');
-  const rctx = radar.getContext('2d');
-  const rW = radar.width;
-  const rH = radar.height;
-  const rCX = rW / 2;
-  const rCY = rH / 2;
-  const rMax = rW / 2;
-  let radarAngle = 0;
-  let blips = [];
-
-  for (let i = 0; i < 5; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = Math.random() * rMax * 0.75 + rMax * 0.1;
-    blips.push({ angle, dist, alpha: 0 });
-  }
-
-  function drawRadar() {
-    rctx.clearRect(0, 0, rW, rH);
-    const {r,g,b} = hexToRgb(currentColor);
-
-    rctx.strokeStyle = `rgba(${r},${g},${b},0.25)`;
-    rctx.lineWidth = 1;
-    [0.3, 0.6, 0.9].forEach(rv => {
-      rctx.beginPath();
-      rctx.arc(rCX, rCY, rMax * rv, 0, Math.PI * 2);
-      rctx.stroke();
-    });
-
-    rctx.strokeStyle = `rgba(${r},${g},${b},0.12)`;
-    rctx.beginPath();
-    rctx.moveTo(rCX, rCY - rMax); rctx.lineTo(rCX, rCY + rMax);
-    rctx.moveTo(rCX - rMax, rCY); rctx.lineTo(rCX + rMax, rCY);
-    rctx.stroke();
-
-    const sweepWidth = Math.PI / 5;
-    const grad = rctx.createLinearGradient(rCX, rCY,
-      rCX + Math.cos(radarAngle) * rMax,
-      rCY + Math.sin(radarAngle) * rMax
-    );
-    grad.addColorStop(0, `rgba(${r},${g},${b},0.35)`);
-    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-
-    rctx.beginPath();
-    rctx.moveTo(rCX, rCY);
-    rctx.arc(rCX, rCY, rMax, radarAngle - sweepWidth, radarAngle);
-    rctx.closePath();
-    rctx.fillStyle = grad;
-    rctx.fill();
-
-    rctx.beginPath();
-    rctx.moveTo(rCX, rCY);
-    rctx.lineTo(rCX + Math.cos(radarAngle) * rMax, rCY + Math.sin(radarAngle) * rMax);
-    rctx.strokeStyle = `rgba(${r},${g},${b},0.8)`;
-    rctx.lineWidth = 1.5;
-    rctx.stroke();
-
-    blips.forEach(b2 => {
-      const diff = ((radarAngle - b2.angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      if (diff < sweepWidth) b2.alpha = 1;
-      else b2.alpha = Math.max(0, b2.alpha - 0.01);
-      if (b2.alpha > 0) {
-        const bx = rCX + Math.cos(b2.angle) * b2.dist;
-        const by = rCY + Math.sin(b2.angle) * b2.dist;
-        rctx.beginPath();
-        rctx.arc(bx, by, 3, 0, Math.PI * 2);
-        rctx.fillStyle = `rgba(${r},${g},${b},${b2.alpha})`;
-        rctx.shadowColor = currentColor;
-        rctx.shadowBlur = 8;
-        rctx.fill();
-        rctx.shadowBlur = 0;
-      }
-    });
-
-    radarAngle = (radarAngle + 0.018) % (Math.PI * 2);
-    requestAnimationFrame(drawRadar);
-  }
-  drawRadar();
-
-  // ── HUD coord flicker ──
-  const coordEl = document.getElementById('hud-label-tr');
-  function randomMGRS() {
-    const z = Math.floor(Math.random()*9+34);
-    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    const l1 = letters[Math.floor(Math.random()*letters.length)];
-    const l2 = letters[Math.floor(Math.random()*letters.length)];
-    const e = String(Math.floor(Math.random()*99999)).padStart(5,'0');
-    const n = String(Math.floor(Math.random()*99999)).padStart(5,'0');
-    return `${z}S${l1}${l2} ${e} ${n}`;
-  }
-  setInterval(() => { if (coordEl) coordEl.textContent = randomMGRS(); }, 4000);
-
   function applyColor(hex, dim, dark) {
     currentColor = hex;
     const {r,g,b} = hexToRgb(hex);
@@ -1587,11 +1236,6 @@
     root.style.setProperty('--rgb', `${r},${g},${b}`);
     root.style.setProperty('--bg', `rgb(${Math.round(r*0.04)}, ${Math.round(g*0.04)}, ${Math.round(b*0.04)})`);
     root.style.setProperty('--panel-bg', `rgba(${Math.round(r*0.07)}, ${Math.round(g*0.07)}, ${Math.round(b*0.07)}, 0.92)`);
-
-    document.getElementById('grid-bg').style.backgroundImage = `
-      linear-gradient(rgba(${r},${g},${b},0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(${r},${g},${b},0.04) 1px, transparent 1px)
-    `;
 
     document.querySelectorAll('.dot:not(.amber)').forEach(d => {
       d.style.background = hex;
@@ -1609,24 +1253,18 @@
   }
 
   const savedGreen = localStorage.getItem('mephisto-color-green');
-  const savedDim = localStorage.getItem('mephisto-color-dim');
-  const savedDark = localStorage.getItem('mephisto-color-dark');
+  const savedDim   = localStorage.getItem('mephisto-color-dim');
+  const savedDark  = localStorage.getItem('mephisto-color-dark');
 
-  if (savedGreen && savedDim && savedDark) {
-    applyColor(savedGreen, savedDim, savedDark);
-  } else {
-    applyColor('#00ff41', '#00aa2a', '#003a0f');
-  }
-
-  document.querySelectorAll('.color-swatch').forEach(swatch => {
-    swatch.classList.remove('active');
-    if (swatch.dataset.green === (savedGreen || '#00ff41')) {
-      swatch.classList.add('active');
-    }
-  });
+  applyColor(
+    savedGreen || '#00ff41',
+    savedDim   || '#00aa2a',
+    savedDark  || '#003a0f'
+  );
 
   // ── Color changer ──
   document.querySelectorAll('.color-swatch').forEach(swatch => {
+    if (swatch.dataset.green === (savedGreen || '#00ff41')) swatch.classList.add('active');
     swatch.addEventListener('click', () => {
       document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
       swatch.classList.add('active');
@@ -1646,30 +1284,6 @@
   }
   updateClock();
   setInterval(updateClock, 1000);
-
-  // ── Waveform canvas ──
-  const canvas = document.getElementById('waveform');
-  const ctx = canvas.getContext('2d');
-  let wavePhase = 0;
-
-  function drawWave() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = currentColor;
-    ctx.lineWidth = 1.5;
-    ctx.shadowColor = currentColor;
-    ctx.shadowBlur = 4;
-    ctx.beginPath();
-    for (let x = 0; x < canvas.width; x++) {
-      const freq1 = Math.sin((x / canvas.width) * Math.PI * 6 + wavePhase) * 8;
-      const freq2 = Math.sin((x / canvas.width) * Math.PI * 12 + wavePhase * 1.3) * 4;
-      const y = canvas.height / 2 + freq1 + freq2;
-      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    wavePhase += 0.04;
-    requestAnimationFrame(drawWave);
-  }
-  drawWave();
 
   // ══════════════════════════════════════════════════════════
   // ROUTER
@@ -1818,27 +1432,11 @@
     }
   }
 
-  document.getElementById('mgrs-mode-select').addEventListener('change', updateMGRSMode);
-
-  // ── MGRS submit ──
-  async function submitMGRS() {
-    const mode = document.getElementById('mgrs-mode-select').value;
-    const val1 = document.getElementById('tool-input').value.trim();
-    const val2 = document.getElementById('tool-input-2-field').value.trim();
-
-    if (!val1) return;
-    if (mode === 'dist-bearing' && !val2) return;
-
-    let queryStr = '';
-    if (mode === 'mgrs-to-ll') queryStr = `convert ${val1} to lat lon`;
-    else if (mode === 'll-to-mgrs') queryStr = `convert ${val1} to mgrs`;
-    else if (mode === 'dist-bearing') queryStr = `distance from ${val1} to ${val2}`;
-    else if (mode === 'zone-square') queryStr = `what zone and square is ${val1}`;
-
-    const processing = document.getElementById('tool-processing');
+  // ── Shared query dispatcher — used by all tool submit paths ──
+  async function submitQuery(queryStr, submitBtn) {
+    const processing  = document.getElementById('tool-processing');
     const responseArea = document.getElementById('tool-response-area');
-    const errorEl = document.getElementById('tool-error');
-    const submitBtn = document.getElementById('tool-submit-btn');
+    const errorEl     = document.getElementById('tool-error');
 
     processing.style.display = 'block';
     responseArea.style.display = 'none';
@@ -1867,84 +1465,91 @@
     }
   }
 
-  // ── Normal tool submit (non-MGRS) ──
-  async function submitToolNormal() {
-    const input = document.getElementById('tool-input-normal');
-    const val = input.value.trim();
-    if (!val) return;
+  // ── MGRS submit ──
+  async function submitMGRS() {
+    const mode = document.getElementById('mgrs-mode-select').value;
+    const val1 = document.getElementById('tool-input').value.trim();
+    const val2 = document.getElementById('tool-input-2-field').value.trim();
 
-    const processing = document.getElementById('tool-processing');
-    const responseArea = document.getElementById('tool-response-area');
-    const errorEl = document.getElementById('tool-error');
-    const submitBtn = document.getElementById('tool-submit-btn-normal');
+    if (!val1) return;
+    if (mode === 'dist-bearing' && !val2) return;
 
-    processing.style.display = 'block';
-    responseArea.style.display = 'none';
-    errorEl.style.display = 'none';
-    submitBtn.classList.add('btn-querying');
+    let queryStr = '';
+    if (mode === 'mgrs-to-ll')    queryStr = `convert ${val1} to lat lon`;
+    else if (mode === 'll-to-mgrs')    queryStr = `convert ${val1} to mgrs`;
+    else if (mode === 'dist-bearing')  queryStr = `distance from ${val1} to ${val2}`;
+    else if (mode === 'zone-square')   queryStr = `what zone and square is ${val1}`;
 
-    try {
-      const res = await fetch('/query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: val })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-
-      processing.style.display = 'none';
-      document.getElementById('tool-routed-tag').textContent = '[' + data.routed_to + ']';
-      document.getElementById('tool-answer').innerHTML = data.answer.replace(/\n/g, '<br>');
-      responseArea.style.display = 'block';
-    } catch (err) {
-      processing.style.display = 'none';
-      errorEl.textContent = '// ERROR: ' + err.message;
-      errorEl.style.display = 'block';
-    } finally {
-      submitBtn.classList.remove('btn-querying');
-    }
+    await submitQuery(queryStr, document.getElementById('tool-submit-btn'));
   }
 
-  // Tool page event listeners
-  document.getElementById('tool-submit-btn').addEventListener('click', submitMGRS);
-  document.getElementById('tool-back-btn').addEventListener('click', () => navigateTo(''));
-  document.getElementById('tool-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') submitMGRS();
-    if (e.key === 'Escape') document.getElementById('tool-input').value = '';
-  });
-  document.getElementById('tool-input-2-field').addEventListener('keydown', e => {
-    if (e.key === 'Enter') submitMGRS();
-    if (e.key === 'Escape') document.getElementById('tool-input-2-field').value = '';
-  });
-  document.getElementById('tool-submit-btn-normal').addEventListener('click', submitToolNormal);
-  document.getElementById('tool-input-normal').addEventListener('keydown', e => {
-    if (e.key === 'Enter') submitToolNormal();
-    if (e.key === 'Escape') document.getElementById('tool-input-normal').value = '';
-  });
+  // ── Normal tool submit (non-MGRS) ──
+  async function submitToolNormal() {
+    const val = document.getElementById('tool-input-normal').value.trim();
+    if (!val) return;
+    await submitQuery(val, document.getElementById('tool-submit-btn-normal'));
+  }
 
-  // ── Dashboard menu interaction ──
-  const items = document.querySelectorAll('.menu-item');
-
-  items.forEach(item => {
-    item.addEventListener('click', () => {
-      navigateTo(item.dataset.route);
+  // ── All event listener wiring ──
+  function initListeners() {
+    // Dashboard menu
+    document.querySelectorAll('.menu-item').forEach(item => {
+      item.addEventListener('click', () => navigateTo(item.dataset.route));
     });
-  });
 
-  // Dashboard keyboard
-  document.addEventListener('keydown', e => {
-    const dashInputFocused = document.activeElement === document.getElementById('query-input');
+    // Dashboard query bar
+    document.getElementById('query-submit').addEventListener('click', handleDashboardQuery);
+    document.addEventListener('keydown', e => {
+      const dashInputFocused = document.activeElement === document.getElementById('query-input');
+      if (e.key === 'Escape' && dashInputFocused) document.getElementById('query-input').value = '';
+      if (e.key === 'Enter'  && dashInputFocused) handleDashboardQuery();
+    });
 
-    if (e.key === 'Escape' && dashInputFocused) {
-      document.getElementById('query-input').value = '';
-    }
-    if (e.key === 'Enter' && dashInputFocused) {
-      handleDashboardQuery();
-    }
-  });
+    // Tool view — navigation
+    document.getElementById('tool-back-btn').addEventListener('click', () => navigateTo(''));
 
-  // Dashboard query submit
-  document.getElementById('query-submit').addEventListener('click', handleDashboardQuery);
+    // Tool view — MGRS inputs
+    document.getElementById('mgrs-mode-select').addEventListener('change', updateMGRSMode);
+    document.getElementById('tool-submit-btn').addEventListener('click', submitMGRS);
+    document.getElementById('tool-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitMGRS();
+      if (e.key === 'Escape') document.getElementById('tool-input').value = '';
+    });
+    document.getElementById('tool-input-2-field').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitMGRS();
+      if (e.key === 'Escape') document.getElementById('tool-input-2-field').value = '';
+    });
+
+    // Tool view — normal input
+    document.getElementById('tool-submit-btn-normal').addEventListener('click', submitToolNormal);
+    document.getElementById('tool-input-normal').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitToolNormal();
+      if (e.key === 'Escape') document.getElementById('tool-input-normal').value = '';
+    });
+
+    // Tool view — OPORD
+    document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
+    document.getElementById('opord-export-docx').addEventListener('click', () => exportOPORD('docx'));
+    document.getElementById('opord-export-pdf').addEventListener('click', () => exportOPORD('pdf'));
+
+    // Tool view — PACE
+    document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);
+
+    // Tool view — Intel Fusion
+    document.getElementById('intel-ingest-btn').addEventListener('click', ingestReport);
+    document.getElementById('intel-fuse-btn').addEventListener('click', fuseReports);
+    document.getElementById('intel-clear-btn').addEventListener('click', clearIntel);
+
+    // Tool view — ORBAT
+    document.getElementById('orbat-add-btn').addEventListener('click', addUnit);
+
+    // Universal query bar
+    document.getElementById('universal-query-submit').addEventListener('click', handleUniversalQuery);
+    document.getElementById('universal-query-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleUniversalQuery();
+      if (e.key === 'Escape') document.getElementById('universal-query-input').value = '';
+    });
+  }
 
   function handleDashboardQuery() {
     const input = document.getElementById('query-input');
@@ -1954,126 +1559,6 @@
     const tool = routeQuery(val);
     navigateTo(tool, val);
   }
-
-  // ── Initial route ──
-  router();
-
-  // ══════════════════════════════════════════════════════════
-  // ARC MENU
-  // ══════════════════════════════════════════════════════════
-
-  const ARC = { pivotX: 0.65, pivotY: 0.38, radius: 0.75, arcStart: -50, arcEnd: 32, tilt: 0.30 };
-
-  function positionArcMenu() {
-    const main   = document.getElementById('main');
-    const emblem = document.getElementById('emblem-zone');
-    const items  = document.querySelectorAll('.menu-item');
-    if (!items.length) return;
-
-    const mRect = main.getBoundingClientRect();
-    const eRect = emblem.getBoundingClientRect();
-
-    const orbCx = eRect.left - mRect.left + eRect.width  * ARC.pivotX;
-    const orbCy = eRect.top  - mRect.top  + eRect.height * ARC.pivotY;
-    const radius = eRect.width * ARC.radius;
-    const n = items.length;
-
-    items.forEach((item, i) => {
-      const t        = n === 1 ? 0.5 : i / (n - 1);
-      const angleDeg = ARC.arcStart + t * (ARC.arcEnd - ARC.arcStart);
-      const angleRad = (angleDeg * Math.PI) / 180;
-      const x = orbCx + Math.cos(angleRad) * radius;
-      const y = orbCy + Math.sin(angleRad) * radius;
-      item.style.left      = x + 'px';
-      item.style.top       = y + 'px';
-      item.style.transform = `translateY(-50%) rotate(${angleDeg * ARC.tilt}deg)`;
-    });
-  }
-
-  positionArcMenu();
-  window.addEventListener('resize', positionArcMenu);
-
-  // ══════════════════════════════════════════════════════════
-  // WIREFRAME GLOBE
-  // ══════════════════════════════════════════════════════════
-
-  function initGlobe() {
-    const gc  = document.getElementById('globe-canvas');
-    const gx  = gc.getContext('2d');
-    const W   = gc.width, H = gc.height;
-    const cx  = W / 2,    cy = H / 2;
-    const R   = W * 0.42;
-    let   gAngle = 0;
-
-    function getRGB() {
-      return getComputedStyle(document.documentElement)
-        .getPropertyValue('--rgb').trim() || '0,255,65';
-    }
-
-    function project(x, y) {
-      return { x: cx + x * R, y: cy - y * R };
-    }
-
-    function drawLatitude(latRad, highlight) {
-      const yr = Math.sin(latRad);
-      const r  = Math.cos(latRad);
-      gx.beginPath();
-      let first = true;
-      const SEGS = 64;
-      for (let i = 0; i <= SEGS; i++) {
-        const lon = (i / SEGS) * Math.PI * 2 + gAngle;
-        const xr  = r * Math.cos(lon);
-        const z   = r * Math.sin(lon);
-        if (z < -0.05) { first = true; continue; }
-        const p = project(xr, yr);
-        first ? gx.moveTo(p.x, p.y) : gx.lineTo(p.x, p.y);
-        first = false;
-      }
-      const rgb = getRGB();
-      gx.strokeStyle = highlight ? `rgba(${rgb},0.75)` : `rgba(${rgb},0.18)`;
-      gx.lineWidth   = highlight ? 1.5 : 0.7;
-      gx.stroke();
-    }
-
-    function drawMeridian(lonOffset) {
-      gx.beginPath();
-      let first = true;
-      const SEGS = 64;
-      for (let i = 0; i <= SEGS; i++) {
-        const lat = (i / SEGS) * Math.PI - Math.PI / 2;
-        const lon = lonOffset + gAngle;
-        const xr  = Math.cos(lat) * Math.cos(lon);
-        const yr  = Math.sin(lat);
-        const z   = Math.cos(lat) * Math.sin(lon);
-        if (z < -0.05) { first = true; continue; }
-        const p = project(xr, yr);
-        first ? gx.moveTo(p.x, p.y) : gx.lineTo(p.x, p.y);
-        first = false;
-      }
-      const rgb = getRGB();
-      gx.strokeStyle = `rgba(${rgb},0.18)`;
-      gx.lineWidth   = 0.7;
-      gx.stroke();
-    }
-
-    function drawGlobeFrame() {
-      gx.clearRect(0, 0, W, H);
-
-      for (let lat = -90; lat <= 90; lat += 30) {
-        drawLatitude(lat * Math.PI / 180, lat === 0);
-      }
-      for (let lon = 0; lon < 360; lon += 30) {
-        drawMeridian(lon * Math.PI / 180);
-      }
-
-      gAngle = (gAngle + 0.18 * Math.PI / 180) % (Math.PI * 2);
-      requestAnimationFrame(drawGlobeFrame);
-    }
-
-    drawGlobeFrame();
-  }
-
-  initGlobe();
 
   // ══════════════════════════════════════════════════════════
   // SYS STATS
@@ -2119,8 +1604,6 @@
     poll();
     setInterval(poll, 3000);
   }
-
-  initStats();
 
   // ── OPORD Builder ──
   let lastOpordResponse = null;
@@ -2367,10 +1850,6 @@
     }
   }
 
-  document.getElementById('intel-ingest-btn').addEventListener('click', ingestReport);
-  document.getElementById('intel-fuse-btn').addEventListener('click', fuseReports);
-  document.getElementById('intel-clear-btn').addEventListener('click', clearIntel);
-
   // ── Order of Battle ──
   function orbatUnitRowHTML(unit) {
     const cls = unit.classification === 'friendly' ? 'orbat-class-friendly' : 'orbat-class-threat';
@@ -2476,12 +1955,6 @@
     }
   }
 
-  document.getElementById('orbat-add-btn').addEventListener('click', addUnit);
-
-  document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
-  document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);
-  document.getElementById('opord-export-docx').addEventListener('click', () => exportOPORD('docx'));
-  document.getElementById('opord-export-pdf').addEventListener('click', () => exportOPORD('pdf'));
 
   function handleUniversalQuery() {
     const input = document.getElementById('universal-query-input');
@@ -2492,11 +1965,10 @@
     navigateTo(tool, val);
   }
 
-  document.getElementById('universal-query-submit').addEventListener('click', handleUniversalQuery);
-  document.getElementById('universal-query-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleUniversalQuery();
-    if (e.key === 'Escape') document.getElementById('universal-query-input').value = '';
-  });
+  // ── Init ──
+  initListeners();
+  router();
+  initStats();
 </script>
 </body>
 </html>
