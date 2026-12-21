@@ -852,7 +852,7 @@
 <div class="hud-corner-label" id="hud-label-br">STATUS:READY</div>
 
 <!-- Color changer (shared) -->
-<button id="color-btn" class="btn-outline" onclick="document.getElementById('color-panel').classList.toggle('open')">CLR</button>
+<button id="color-btn" class="btn-outline">CLR</button>
 <div id="color-panel">
   <div class="color-swatch active" data-green="#00ff41" data-dim="#00aa2a" data-dark="#003a0f" style="background:#00ff41;" title="Green"></div>
   <div class="color-swatch" data-green="#00cfff" data-dim="#0088aa" data-dark="#002a3a" style="background:#00cfff;" title="Blue"></div>
@@ -1216,7 +1216,16 @@
 
 </div><!-- end #view-tool -->
 
-<script>
+<script defer>
+  // ── Cached DOM elements (queried once, used everywhere) ──
+  const EL = {
+    processing:   () => document.getElementById('tool-processing'),
+    responseArea: () => document.getElementById('tool-response-area'),
+    error:        () => document.getElementById('tool-error'),
+    routedTag:    () => document.getElementById('tool-routed-tag'),
+    answer:       () => document.getElementById('tool-answer'),
+  };
+
   let currentColor = '#00ff41';
 
   function hexToRgb(hex) {
@@ -1324,6 +1333,7 @@
   }
 
   function showDashboard() {
+    abortActiveFetch();
     document.getElementById('view-dashboard').style.display = 'block';
     document.getElementById('view-tool').style.display = 'none';
   }
@@ -1432,36 +1442,45 @@
     }
   }
 
+  // ── AbortController — cancels any in-flight /query fetch on navigation ──
+  let activeController = null;
+
+  function abortActiveFetch() {
+    if (activeController) { activeController.abort(); activeController = null; }
+  }
+
   // ── Shared query dispatcher — used by all tool submit paths ──
   async function submitQuery(queryStr, submitBtn) {
-    const processing  = document.getElementById('tool-processing');
-    const responseArea = document.getElementById('tool-response-area');
-    const errorEl     = document.getElementById('tool-error');
+    abortActiveFetch();
+    activeController = new AbortController();
 
-    processing.style.display = 'block';
-    responseArea.style.display = 'none';
-    errorEl.style.display = 'none';
+    EL.processing().style.display = 'block';
+    EL.responseArea().style.display = 'none';
+    EL.error().style.display = 'none';
     submitBtn.classList.add('btn-querying');
 
     try {
       const res = await fetch('/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: queryStr })
+        body: JSON.stringify({ query: queryStr }),
+        signal: activeController.signal
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
 
-      processing.style.display = 'none';
-      document.getElementById('tool-routed-tag').textContent = '[' + data.routed_to + ']';
-      document.getElementById('tool-answer').innerHTML = data.answer.replace(/\n/g, '<br>');
-      responseArea.style.display = 'block';
+      EL.processing().style.display = 'none';
+      EL.routedTag().textContent = '[' + data.routed_to + ']';
+      EL.answer().innerHTML = data.answer.replace(/\n/g, '<br>');
+      EL.responseArea().style.display = 'block';
     } catch (err) {
-      processing.style.display = 'none';
-      errorEl.textContent = '// ERROR: ' + err.message;
-      errorEl.style.display = 'block';
+      if (err.name === 'AbortError') return;
+      EL.processing().style.display = 'none';
+      EL.error().textContent = '// ERROR: ' + err.message;
+      EL.error().style.display = 'block';
     } finally {
       submitBtn.classList.remove('btn-querying');
+      activeController = null;
     }
   }
 
@@ -1492,6 +1511,11 @@
 
   // ── All event listener wiring ──
   function initListeners() {
+    // Color panel toggle
+    document.getElementById('color-btn').addEventListener('click', () => {
+      document.getElementById('color-panel').classList.toggle('open');
+    });
+
     // Dashboard menu
     document.querySelectorAll('.menu-item').forEach(item => {
       item.addEventListener('click', () => navigateTo(item.dataset.route));
@@ -1542,6 +1566,7 @@
 
     // Tool view — ORBAT
     document.getElementById('orbat-add-btn').addEventListener('click', addUnit);
+    initOrbatDelegation();
 
     // Universal query bar
     document.getElementById('universal-query-submit').addEventListener('click', handleUniversalQuery);
@@ -1565,6 +1590,10 @@
   // ══════════════════════════════════════════════════════════
 
   function initStats() {
+    const tempVal   = document.getElementById('temp-val');
+    const uptimeVal = document.getElementById('uptime-val');
+    const hostVal   = document.getElementById('host-val');
+
     function updateBar(id, val, max) {
       const bar   = document.getElementById(id + '-bar');
       const valEl = document.getElementById(id + '-val');
@@ -1587,22 +1616,29 @@
         if (d.temp !== null && d.temp !== undefined) {
           updateBar('temp', d.temp, 100);
         } else {
-          document.getElementById('temp-val').textContent = 'N/A';
+          tempVal.textContent = 'N/A';
         }
 
         const up = d.uptime;
         const h  = Math.floor(up / 3600);
         const m  = Math.floor((up % 3600) / 60);
         const s  = Math.floor(up % 60);
-        document.getElementById('uptime-val').textContent =
-          [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
-
-        document.getElementById('host-val').textContent = d.host;
+        uptimeVal.textContent = [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+        hostVal.textContent = d.host;
       } catch (e) { /* fail silently if backend not up */ }
     }
 
     poll();
-    setInterval(poll, 3000);
+    let statsInterval = setInterval(poll, 3000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearInterval(statsInterval);
+      } else {
+        poll();
+        statsInterval = setInterval(poll, 3000);
+      }
+    });
   }
 
   // ── OPORD Builder ──
@@ -1865,14 +1901,30 @@
             <option value="threat"${unit.classification === 'threat' ? ' selected' : ''}>THREAT</option>
           </select>
           <input class="form-control orbat-edit-grid" type="text" value="${unit.grid}" placeholder="MGRS grid">
-          <button class="orbat-btn btn-outline" onclick="saveUnitRow('${unit.id}')">SAVE</button>
-          <button class="orbat-btn btn-outline" onclick="cancelEditRow('${unit.id}')">CANCEL</button>
+          <button class="orbat-btn btn-outline" data-action="save">SAVE</button>
+          <button class="orbat-btn btn-outline" data-action="cancel">CANCEL</button>
         </div>
         <div class="orbat-action-btns">
-          <button class="orbat-btn btn-outline edit-btn" onclick="editUnitRow('${unit.id}')">EDIT</button>
-          <button class="orbat-btn btn-outline" onclick="deleteUnitRow('${unit.id}')">DELETE</button>
+          <button class="orbat-btn btn-outline edit-btn" data-action="edit">EDIT</button>
+          <button class="orbat-btn btn-outline" data-action="delete">DELETE</button>
         </div>
       </div>`;
+  }
+
+  // Single delegated listener on the list — handles all row actions
+  function initOrbatDelegation() {
+    document.getElementById('orbat-unit-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const row = btn.closest('.orbat-unit-row');
+      if (!row) return;
+      const unitId = row.dataset.unitId;
+      const action = btn.dataset.action;
+      if (action === 'edit')   editUnitRow(unitId);
+      if (action === 'cancel') cancelEditRow(unitId);
+      if (action === 'save')   saveUnitRow(unitId);
+      if (action === 'delete') deleteUnitRow(unitId);
+    });
   }
 
   async function loadOrbat() {
