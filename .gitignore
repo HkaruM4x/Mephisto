@@ -1,7 +1,11 @@
 vector_db.faiss
 vector_db.json
+*.bak
 __pycache__/
 *.pyc
 .env
 venv/
+.venv/
+.DS_Store
+.claude/
 SECURITY.md
