@@ -1226,6 +1226,15 @@
     answer:       () => document.getElementById('tool-answer'),
   };
 
+  function esc(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   let currentColor = '#00ff41';
 
   function hexToRgb(hex) {
@@ -1891,16 +1900,16 @@
     const cls = unit.classification === 'friendly' ? 'orbat-class-friendly' : 'orbat-class-threat';
     return `
       <div class="orbat-unit-row" id="orbat-row-${unit.id}" data-unit-id="${unit.id}">
-        <span class="orbat-display orbat-callsign">${unit.callsign}</span>
-        <span class="orbat-display ${cls}">${unit.classification.toUpperCase()}</span>
-        <span class="orbat-display orbat-grid">${unit.grid}</span>
+        <span class="orbat-display orbat-callsign">${esc(unit.callsign)}</span>
+        <span class="orbat-display ${cls}">${esc(unit.classification).toUpperCase()}</span>
+        <span class="orbat-display orbat-grid">${esc(unit.grid)}</span>
         <div class="orbat-edit-inputs">
-          <input class="form-control orbat-edit-callsign" type="text" value="${unit.callsign}" placeholder="Callsign">
+          <input class="form-control orbat-edit-callsign" type="text" value="${esc(unit.callsign)}" placeholder="Callsign">
           <select class="form-control orbat-edit-class">
             <option value="friendly"${unit.classification === 'friendly' ? ' selected' : ''}>FRIENDLY</option>
             <option value="threat"${unit.classification === 'threat' ? ' selected' : ''}>THREAT</option>
           </select>
-          <input class="form-control orbat-edit-grid" type="text" value="${unit.grid}" placeholder="MGRS grid">
+          <input class="form-control orbat-edit-grid" type="text" value="${esc(unit.grid)}" placeholder="MGRS grid">
           <button class="orbat-btn btn-outline" data-action="save">SAVE</button>
           <button class="orbat-btn btn-outline" data-action="cancel">CANCEL</button>
         </div>
