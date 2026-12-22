@@ -1480,7 +1480,8 @@
 
       EL.processing().style.display = 'none';
       EL.routedTag().textContent = '[' + data.routed_to + ']';
-      EL.answer().innerHTML = data.answer.replace(/\n/g, '<br>');
+      EL.answer().style.whiteSpace = 'pre-wrap';
+      EL.answer().textContent = data.answer;
       EL.responseArea().style.display = 'block';
     } catch (err) {
       if (err.name === 'AbortError') return;
@@ -1695,9 +1696,9 @@
         if (!entry.analyst_text) continue;
         html += `<div class="opord-answer-field">`;
         html += `<div class="opord-answer-heading">${label}</div>`;
-        html += `<div class="opord-answer-body">${entry.analyst_text.replace(/\n/g, '<br>')}</div>`;
+        html += `<div class="opord-answer-body">${esc(entry.analyst_text).replace(/\n/g, '<br>')}</div>`;
         if (entry.doctrine_notes && entry.doctrine_notes !== 'No additional considerations.') {
-          html += `<div class="opord-answer-notes">${entry.doctrine_notes}</div>`;
+          html += `<div class="opord-answer-notes">${esc(entry.doctrine_notes)}</div>`;
         }
         html += `</div>`;
       }
@@ -1766,7 +1767,9 @@
 
       processing.style.display = 'none';
       document.getElementById('tool-routed-tag').textContent = '[pace_plan]';
-      document.getElementById('tool-answer').innerHTML = data.assessment.replace(/\n/g, '<br>');
+      const paceAnswerEl = document.getElementById('tool-answer');
+      paceAnswerEl.style.whiteSpace = 'pre-wrap';
+      paceAnswerEl.textContent = data.assessment;
       responseArea.style.display = 'block';
     } catch (err) {
       processing.style.display = 'none';
@@ -1825,7 +1828,7 @@
       const list = document.getElementById('intel-report-list');
       const entry = document.createElement('div');
       entry.className = 'intel-report-entry';
-      entry.innerHTML = `<span class="intel-report-id">${data.id}</span><span class="intel-report-preview">${text.substring(0, 80)}${text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${reliability}${credibility}</span>`;
+      entry.innerHTML = `<span class="intel-report-id">${esc(data.id)}</span><span class="intel-report-preview">${esc(text.substring(0, 80))}${text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${esc(reliability)}${esc(credibility)}</span>`;
       list.appendChild(entry);
 
       document.getElementById('intel-report-text').value = '';
@@ -1861,9 +1864,9 @@
       } else {
         for (const a of data.assessments) {
           html += `<div style="margin-bottom:14px;">`;
-          html += `<div style="font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:4px;">ASSESSMENT &nbsp;<span style="color:var(--green-dim)">[${a.confidence}]</span></div>`;
-          html += `<div style="font-size:12px;color:var(--green);line-height:1.6;">${a.assessment}</div>`;
-          html += `<div style="font-size:10px;color:var(--green-dim);margin-top:4px;">Supporting: ${a.supporting_reports.join(', ')}</div>`;
+          html += `<div style="font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:4px;">ASSESSMENT &nbsp;<span style="color:var(--green-dim)">[${esc(a.confidence)}]</span></div>`;
+          html += `<div style="font-size:12px;color:var(--green);line-height:1.6;">${esc(a.assessment)}</div>`;
+          html += `<div style="font-size:10px;color:var(--green-dim);margin-top:4px;">Supporting: ${a.supporting_reports.map(esc).join(', ')}</div>`;
           html += `</div>`;
         }
       }
