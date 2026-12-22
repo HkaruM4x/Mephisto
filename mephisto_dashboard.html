@@ -27,29 +27,6 @@
     user-select: none;
   }
 
-  /* ── Grid background ── */
-  #grid-bg {
-    position: fixed;
-    inset: 0;
-    background-size: 40px 40px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  /* ── Scanline overlay ── */
-  #scanlines {
-    position: fixed;
-    inset: 0;
-    background: repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      rgba(0,0,0,0.18) 2px,
-      rgba(0,0,0,0.18) 4px
-    );
-    pointer-events: none;
-    z-index: 10;
-  }
 
   /* ── Views ── */
   #view-dashboard {
@@ -83,7 +60,6 @@
     font-size: 13px;
     letter-spacing: 6px;
     color: var(--green);
-    text-shadow: 0 0 10px var(--green);
   }
 
   #topbar .status-indicators {
@@ -126,116 +102,18 @@
     height: 100%; min-height: 0;
   }
 
-  /* ── Left: Orb / emblem ── */
-  #emblem-zone {
-    position: absolute;
-    left: 18%;
-    top: 50%;
-    transform: translate(-50%, -42%);
+  /* ── Menu ── */
+  #menu-zone {
     display: flex;
     flex-direction: column;
-    align-items: center;
     justify-content: center;
-    gap: 20px;
-  }
-
-  #orb-wrap {
-    position: relative;
-    width: clamp(160px, 18vw, 240px);
-    height: clamp(160px, 18vw, 240px);
-  }
-
-  #orb {
-    width: clamp(160px, 18vw, 240px);
-    height: clamp(160px, 18vw, 240px);
-    border-radius: 50%;
-    background: radial-gradient(circle at 38% 35%,
-      rgba(var(--rgb), 0.55) 0%,
-      rgba(var(--rgb), 0.3) 30%,
-      rgba(var(--rgb), 0.2) 60%,
-      transparent 75%
-    );
-    box-shadow:
-      0 0 40px rgba(var(--rgb), 0.4),
-      0 0 80px rgba(var(--rgb), 0.15),
-      inset 0 0 40px rgba(var(--rgb), 0.1);
-    animation: orb-breathe 4s ease-in-out infinite;
-    position: relative;
-    z-index: 2;
-  }
-
-  @keyframes orb-breathe {
-    0%, 100% { box-shadow: 0 0 40px rgba(var(--rgb),0.4), 0 0 80px rgba(var(--rgb),0.15), inset 0 0 40px rgba(var(--rgb),0.1); }
-    50%       { box-shadow: 0 0 60px rgba(var(--rgb),0.6), 0 0 120px rgba(var(--rgb),0.25), inset 0 0 60px rgba(var(--rgb),0.2); }
-  }
-
-  /* Rotating ring around orb */
-  #orb-ring {
-    position: absolute;
-    inset: clamp(-9px, -0.85vw, -11px);
-    border-radius: 50%;
-    border: 1px solid rgba(var(--rgb), 0.3);
-    border-top-color: var(--green);
-    animation: ring-spin 8s linear infinite;
-    z-index: 3;
-  }
-
-  #orb-ring-2 {
-    position: absolute;
-    inset: clamp(-18px, -1.7vw, -22px);
-    border-radius: 50%;
-    border: 1px solid rgba(var(--rgb), 0.12);
-    border-bottom-color: rgba(var(--rgb), 0.4);
-    animation: ring-spin 14s linear infinite reverse;
-    z-index: 3;
-  }
-
-  @keyframes ring-spin {
-    from { transform: rotate(0deg); }
-    to   { transform: rotate(360deg); }
-  }
-
-  /* M glyph inside orb */
-  #orb-letter {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 72px;
-    font-weight: bold;
-    letter-spacing: -4px;
-    color: rgba(var(--rgb), 0.9);
-    text-shadow: 0 0 20px var(--green), 0 0 40px rgba(var(--rgb), 0.5);
-    z-index: 4;
-  }
-
-  #emblem-label {
-    font-size: 10px;
-    letter-spacing: 4px;
-    color: var(--green-dim);
-    text-align: center;
-  }
-
-  /* Waveform */
-  #waveform {
-    width: 180px;
-    height: 32px;
-    opacity: 0.6;
-  }
-
-  /* ── Right: Menu ── */
-  #menu-zone {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: visible;
+    gap: 8px;
+    height: 100%;
+    padding-left: 40px;
   }
 
   .menu-item {
-    position: absolute;
     width: clamp(180px, 20vw, 250px);
-    transform-origin: left center;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -245,36 +123,11 @@
     background: rgba(0,0,0,0.35);
     backdrop-filter: blur(2px);
     cursor: pointer;
-    pointer-events: all;
     transition: all 0.15s ease, scale 0.15s ease, box-shadow 0.2s ease;
     overflow: hidden;
     scale: 1;
   }
 
-  /* Corner brackets */
-  .menu-item::before,
-  .menu-item::after {
-    content: '';
-    position: absolute;
-    width: 10px; height: 10px;
-    opacity: 0;
-    transition: opacity 0.15s;
-  }
-  .menu-item::before {
-    top: 3px; left: 3px;
-    border-top: 1px solid var(--green);
-    border-left: 1px solid var(--green);
-  }
-  .menu-item::after {
-    bottom: 3px; right: 3px;
-    border-bottom: 1px solid var(--green);
-    border-right: 1px solid var(--green);
-  }
-
-  .menu-item:hover::before,
-  .menu-item:hover::after {
-    opacity: 1;
-  }
 
 .menu-item:hover:not(.active) {
     background: rgba(var(--rgb), 0.08);
@@ -285,14 +138,6 @@
   }
 
 
-  .menu-item { opacity: 0; animation: arc-in 0.4s ease forwards; }
-  .menu-item:nth-child(1) { animation-delay: 0.05s; }
-  .menu-item:nth-child(2) { animation-delay: 0.13s; }
-  .menu-item:nth-child(3) { animation-delay: 0.21s; }
-  .menu-item:nth-child(4) { animation-delay: 0.29s; }
-  .menu-item:nth-child(5) { animation-delay: 0.37s; }
-  .menu-item:nth-child(6) { animation-delay: 0.45s; }
-  @keyframes arc-in { from { opacity: 0; } to { opacity: 1; } }
 
   .menu-bullet {
     width: 8px; height: 8px;
@@ -318,11 +163,6 @@
     letter-spacing: 3px;
     color: var(--green);
     text-transform: uppercase;
-    transition: text-shadow 0.15s;
-  }
-
-  .menu-item:hover .menu-title {
-    text-shadow: 0 0 10px var(--green);
   }
 
   .menu-arrow {
@@ -346,10 +186,6 @@
     border-top: 1px solid var(--green-dim);
   }
 
-  @keyframes input-breathe {
-    0%, 100% { box-shadow: 0 0 12px rgba(var(--rgb), 0.18), inset 0 0 10px rgba(var(--rgb), 0.03); }
-    50%      { box-shadow: 0 0 20px rgba(var(--rgb), 0.3),  inset 0 0 16px rgba(var(--rgb), 0.08); }
-  }
 
   #query-hint {
     font-size: 9px;
@@ -423,58 +259,6 @@
   .color-swatch:hover { transform: scale(1.3); }
   .color-swatch.active { border: 2px solid #fff; }
 
-  /* ── Radar canvas ── */
-  #radar {
-    position: absolute;
-    inset: -60px;
-    width: calc(220px + 120px);
-    height: calc(220px + 120px);
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.35;
-  }
-
-  /* ── Boot sequence overlay ── */
-  #boot {
-    position: fixed;
-    inset: 0;
-    background: #000;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-size: 11px;
-    letter-spacing: 2px;
-    color: var(--green-dim);
-    animation: boot-out 0.4s ease 1.8s forwards;
-  }
-
-  #boot .boot-title {
-    font-size: 28px;
-    letter-spacing: 10px;
-    color: var(--green);
-    text-shadow: 0 0 20px var(--green);
-    margin-bottom: 20px;
-  }
-
-  .boot-line {
-    opacity: 0;
-    animation: fade-in-line 0.2s ease forwards;
-  }
-  .boot-line:nth-child(2) { animation-delay: 0.3s; }
-  .boot-line:nth-child(3) { animation-delay: 0.6s; }
-  .boot-line:nth-child(4) { animation-delay: 0.9s; }
-  .boot-line:nth-child(5) { animation-delay: 1.2s; }
-
-  @keyframes fade-in-line {
-    to { opacity: 1; }
-  }
-
-  @keyframes boot-out {
-    to { opacity: 0; pointer-events: none; }
-  }
 
   /* ── Tool View ── */
   #view-tool {
@@ -509,7 +293,6 @@
     font-size: 13px;
     letter-spacing: 6px;
     color: var(--green);
-    text-shadow: 0 0 10px var(--green);
   }
 
   #tool-title-zone {
@@ -522,7 +305,6 @@
     font-size: clamp(16px, 2vw, 24px);
     letter-spacing: 8px;
     color: var(--green);
-    text-shadow: 0 0 20px var(--green), 0 0 40px rgba(var(--rgb), 0.3);
     text-transform: uppercase;
     margin-bottom: 6px;
   }
@@ -567,12 +349,6 @@
     border-color: var(--green) !important;
     color: var(--green) !important;
     pointer-events: none;
-    animation: btn-pulse 1.3s ease-in-out infinite;
-  }
-
-  @keyframes btn-pulse {
-    0%, 100% { box-shadow: 0 0 8px rgba(var(--rgb), 0.25); }
-    50%      { box-shadow: 0 0 18px rgba(var(--rgb), 0.5), inset 0 0 10px rgba(var(--rgb), 0.15); }
   }
 
   #tool-processing {
@@ -621,7 +397,6 @@
     letter-spacing: 3px;
     font-size: 11px;
     margin-bottom: 12px;
-    text-shadow: 0 0 8px rgba(var(--rgb), 0.5);
   }
 
   #tool-answer {
@@ -677,7 +452,7 @@
   color: var(--green);
 }
 
-/* ── Right zone: globe + stats ── */
+/* ── Right zone: sys stats ── */
 #right-zone {
   position: absolute;
   right: 0;
@@ -690,13 +465,6 @@
   z-index: 2;
 }
 
-#globe-canvas {
-  width: clamp(140px, 14vw, 190px);
-  height: clamp(140px, 14vw, 190px);
-  display: block;
-  margin: 0 auto;
-  opacity: 0.7;
-}
 
 #sys-stats {
   font-size: 10px;
@@ -1047,7 +815,7 @@
   background: var(--panel-bg); border: 1px solid var(--green-dim);
   padding: 10px 16px; transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input-bar:focus-within { border-color: var(--green); animation: input-breathe 2.8s ease-in-out infinite; }
+.input-bar:focus-within { border-color: var(--green); }
 .input-prompt { color: var(--green); font-size: 13px; flex-shrink: 0; }
 .input-field { flex: 1; background: transparent; border: none; outline: none; color: var(--green); font-family: var(--font-mono); font-size: 13px; letter-spacing: 1px; caret-color: var(--green); }
 .input-field::placeholder { color: var(--green-dim); }
@@ -1073,15 +841,6 @@
 </head>
 <body>
 
-<!-- Boot sequence -->
-<div id="boot">
-  <div class="boot-title">MEPHISTO</div>
-  <div class="boot-line">// INITIALIZING LOCAL INFERENCE ENGINE...</div>
-  <div class="boot-line">// VECTOR INDEX LOADED — 512 DOCTRINE CHUNKS</div>
-  <div class="boot-line">// NETWORK STATUS: AIRGAPPED ✓</div>
-  <div class="boot-line">// SYSTEM READY</div>
-</div>
-
 <!-- HUD corner brackets (shared across all views) -->
 <div id="hud-tl"></div>
 <div id="hud-tr"></div>
@@ -1093,17 +852,13 @@
 <div class="hud-corner-label" id="hud-label-br">STATUS:READY</div>
 
 <!-- Color changer (shared) -->
-<button id="color-btn" class="btn-outline" onclick="document.getElementById('color-panel').classList.toggle('open')">CLR</button>
+<button id="color-btn" class="btn-outline">CLR</button>
 <div id="color-panel">
   <div class="color-swatch active" data-green="#00ff41" data-dim="#00aa2a" data-dark="#003a0f" style="background:#00ff41;" title="Green"></div>
   <div class="color-swatch" data-green="#00cfff" data-dim="#0088aa" data-dark="#002a3a" style="background:#00cfff;" title="Blue"></div>
   <div class="color-swatch" data-green="#ff2244" data-dim="#aa1122" data-dark="#2a0008" style="background:#ff2244;" title="Red"></div>
   <div class="color-swatch" data-green="#ffffff" data-dim="#aaaaaa" data-dark="#333333" style="background:#ffffff;" title="White"></div>
 </div>
-
-<!-- Grid background + scanlines (shared) -->
-<div id="grid-bg"></div>
-<div id="scanlines"></div>
 
 <!-- ══════════════════════════════════════════════════════════
      DASHBOARD VIEW
@@ -1125,20 +880,7 @@
   <!-- Main content -->
   <div id="main">
 
-    <!-- Left: Orb emblem -->
-    <div id="emblem-zone">
-      <div id="orb-wrap">
-        <canvas id="radar" width="340" height="340"></canvas>
-        <div id="orb"></div>
-        <div id="orb-ring"></div>
-        <div id="orb-ring-2"></div>
-        <div id="orb-letter">M</div>
-      </div>
-      <div id="emblem-label">MILITARY AI AGENT<br>LOCAL / AIRGAPPED</div>
-      <canvas id="waveform" width="180" height="32"></canvas>
-    </div>
-
-    <!-- Right: Menu -->
+    <!-- Menu -->
     <div id="menu-zone">
       <div class="menu-item" data-route="rag">
         <div class="menu-bullet"></div>
@@ -1189,9 +931,8 @@
       </div>
     </div>
 
-    <!-- Right: Globe + sys stats -->
+    <!-- Right: Sys stats -->
     <div id="right-zone">
-      <canvas id="globe-canvas" width="180" height="180"></canvas>
       <div id="sys-stats">
         <div class="stat-row">
           <div class="stat-header">
@@ -1475,7 +1216,25 @@
 
 </div><!-- end #view-tool -->
 
-<script>
+<script defer>
+  // ── Cached DOM elements (queried once, used everywhere) ──
+  const EL = {
+    processing:   () => document.getElementById('tool-processing'),
+    responseArea: () => document.getElementById('tool-response-area'),
+    error:        () => document.getElementById('tool-error'),
+    routedTag:    () => document.getElementById('tool-routed-tag'),
+    answer:       () => document.getElementById('tool-answer'),
+  };
+
+  function esc(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   let currentColor = '#00ff41';
 
   function hexToRgb(hex) {
@@ -1484,98 +1243,6 @@
     const b = parseInt(hex.slice(5,7),16);
     return {r,g,b};
   }
-
-  // ── Radar sweep ──
-  const radar = document.getElementById('radar');
-  const rctx = radar.getContext('2d');
-  const rW = radar.width;
-  const rH = radar.height;
-  const rCX = rW / 2;
-  const rCY = rH / 2;
-  const rMax = rW / 2;
-  let radarAngle = 0;
-  let blips = [];
-
-  for (let i = 0; i < 5; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = Math.random() * rMax * 0.75 + rMax * 0.1;
-    blips.push({ angle, dist, alpha: 0 });
-  }
-
-  function drawRadar() {
-    rctx.clearRect(0, 0, rW, rH);
-    const {r,g,b} = hexToRgb(currentColor);
-
-    rctx.strokeStyle = `rgba(${r},${g},${b},0.25)`;
-    rctx.lineWidth = 1;
-    [0.3, 0.6, 0.9].forEach(rv => {
-      rctx.beginPath();
-      rctx.arc(rCX, rCY, rMax * rv, 0, Math.PI * 2);
-      rctx.stroke();
-    });
-
-    rctx.strokeStyle = `rgba(${r},${g},${b},0.12)`;
-    rctx.beginPath();
-    rctx.moveTo(rCX, rCY - rMax); rctx.lineTo(rCX, rCY + rMax);
-    rctx.moveTo(rCX - rMax, rCY); rctx.lineTo(rCX + rMax, rCY);
-    rctx.stroke();
-
-    const sweepWidth = Math.PI / 5;
-    const grad = rctx.createLinearGradient(rCX, rCY,
-      rCX + Math.cos(radarAngle) * rMax,
-      rCY + Math.sin(radarAngle) * rMax
-    );
-    grad.addColorStop(0, `rgba(${r},${g},${b},0.35)`);
-    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-
-    rctx.beginPath();
-    rctx.moveTo(rCX, rCY);
-    rctx.arc(rCX, rCY, rMax, radarAngle - sweepWidth, radarAngle);
-    rctx.closePath();
-    rctx.fillStyle = grad;
-    rctx.fill();
-
-    rctx.beginPath();
-    rctx.moveTo(rCX, rCY);
-    rctx.lineTo(rCX + Math.cos(radarAngle) * rMax, rCY + Math.sin(radarAngle) * rMax);
-    rctx.strokeStyle = `rgba(${r},${g},${b},0.8)`;
-    rctx.lineWidth = 1.5;
-    rctx.stroke();
-
-    blips.forEach(b2 => {
-      const diff = ((radarAngle - b2.angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      if (diff < sweepWidth) b2.alpha = 1;
-      else b2.alpha = Math.max(0, b2.alpha - 0.01);
-      if (b2.alpha > 0) {
-        const bx = rCX + Math.cos(b2.angle) * b2.dist;
-        const by = rCY + Math.sin(b2.angle) * b2.dist;
-        rctx.beginPath();
-        rctx.arc(bx, by, 3, 0, Math.PI * 2);
-        rctx.fillStyle = `rgba(${r},${g},${b},${b2.alpha})`;
-        rctx.shadowColor = currentColor;
-        rctx.shadowBlur = 8;
-        rctx.fill();
-        rctx.shadowBlur = 0;
-      }
-    });
-
-    radarAngle = (radarAngle + 0.018) % (Math.PI * 2);
-    requestAnimationFrame(drawRadar);
-  }
-  drawRadar();
-
-  // ── HUD coord flicker ──
-  const coordEl = document.getElementById('hud-label-tr');
-  function randomMGRS() {
-    const z = Math.floor(Math.random()*9+34);
-    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    const l1 = letters[Math.floor(Math.random()*letters.length)];
-    const l2 = letters[Math.floor(Math.random()*letters.length)];
-    const e = String(Math.floor(Math.random()*99999)).padStart(5,'0');
-    const n = String(Math.floor(Math.random()*99999)).padStart(5,'0');
-    return `${z}S${l1}${l2} ${e} ${n}`;
-  }
-  setInterval(() => { if (coordEl) coordEl.textContent = randomMGRS(); }, 4000);
 
   function applyColor(hex, dim, dark) {
     currentColor = hex;
@@ -1587,11 +1254,6 @@
     root.style.setProperty('--rgb', `${r},${g},${b}`);
     root.style.setProperty('--bg', `rgb(${Math.round(r*0.04)}, ${Math.round(g*0.04)}, ${Math.round(b*0.04)})`);
     root.style.setProperty('--panel-bg', `rgba(${Math.round(r*0.07)}, ${Math.round(g*0.07)}, ${Math.round(b*0.07)}, 0.92)`);
-
-    document.getElementById('grid-bg').style.backgroundImage = `
-      linear-gradient(rgba(${r},${g},${b},0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(${r},${g},${b},0.04) 1px, transparent 1px)
-    `;
 
     document.querySelectorAll('.dot:not(.amber)').forEach(d => {
       d.style.background = hex;
@@ -1609,24 +1271,18 @@
   }
 
   const savedGreen = localStorage.getItem('mephisto-color-green');
-  const savedDim = localStorage.getItem('mephisto-color-dim');
-  const savedDark = localStorage.getItem('mephisto-color-dark');
+  const savedDim   = localStorage.getItem('mephisto-color-dim');
+  const savedDark  = localStorage.getItem('mephisto-color-dark');
 
-  if (savedGreen && savedDim && savedDark) {
-    applyColor(savedGreen, savedDim, savedDark);
-  } else {
-    applyColor('#00ff41', '#00aa2a', '#003a0f');
-  }
-
-  document.querySelectorAll('.color-swatch').forEach(swatch => {
-    swatch.classList.remove('active');
-    if (swatch.dataset.green === (savedGreen || '#00ff41')) {
-      swatch.classList.add('active');
-    }
-  });
+  applyColor(
+    savedGreen || '#00ff41',
+    savedDim   || '#00aa2a',
+    savedDark  || '#003a0f'
+  );
 
   // ── Color changer ──
   document.querySelectorAll('.color-swatch').forEach(swatch => {
+    if (swatch.dataset.green === (savedGreen || '#00ff41')) swatch.classList.add('active');
     swatch.addEventListener('click', () => {
       document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
       swatch.classList.add('active');
@@ -1646,30 +1302,6 @@
   }
   updateClock();
   setInterval(updateClock, 1000);
-
-  // ── Waveform canvas ──
-  const canvas = document.getElementById('waveform');
-  const ctx = canvas.getContext('2d');
-  let wavePhase = 0;
-
-  function drawWave() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = currentColor;
-    ctx.lineWidth = 1.5;
-    ctx.shadowColor = currentColor;
-    ctx.shadowBlur = 4;
-    ctx.beginPath();
-    for (let x = 0; x < canvas.width; x++) {
-      const freq1 = Math.sin((x / canvas.width) * Math.PI * 6 + wavePhase) * 8;
-      const freq2 = Math.sin((x / canvas.width) * Math.PI * 12 + wavePhase * 1.3) * 4;
-      const y = canvas.height / 2 + freq1 + freq2;
-      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    wavePhase += 0.04;
-    requestAnimationFrame(drawWave);
-  }
-  drawWave();
 
   // ══════════════════════════════════════════════════════════
   // ROUTER
@@ -1710,6 +1342,7 @@
   }
 
   function showDashboard() {
+    abortActiveFetch();
     document.getElementById('view-dashboard').style.display = 'block';
     document.getElementById('view-tool').style.display = 'none';
   }
@@ -1818,7 +1451,48 @@
     }
   }
 
-  document.getElementById('mgrs-mode-select').addEventListener('change', updateMGRSMode);
+  // ── AbortController — cancels any in-flight /query fetch on navigation ──
+  let activeController = null;
+
+  function abortActiveFetch() {
+    if (activeController) { activeController.abort(); activeController = null; }
+  }
+
+  // ── Shared query dispatcher — used by all tool submit paths ──
+  async function submitQuery(queryStr, submitBtn) {
+    abortActiveFetch();
+    activeController = new AbortController();
+
+    EL.processing().style.display = 'block';
+    EL.responseArea().style.display = 'none';
+    EL.error().style.display = 'none';
+    submitBtn.classList.add('btn-querying');
+
+    try {
+      const res = await fetch('/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: queryStr }),
+        signal: activeController.signal
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+
+      EL.processing().style.display = 'none';
+      EL.routedTag().textContent = '[' + data.routed_to + ']';
+      EL.answer().style.whiteSpace = 'pre-wrap';
+      EL.answer().textContent = data.answer;
+      EL.responseArea().style.display = 'block';
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      EL.processing().style.display = 'none';
+      EL.error().textContent = '// ERROR: ' + err.message;
+      EL.error().style.display = 'block';
+    } finally {
+      submitBtn.classList.remove('btn-querying');
+      activeController = null;
+    }
+  }
 
   // ── MGRS submit ──
   async function submitMGRS() {
@@ -1830,121 +1504,87 @@
     if (mode === 'dist-bearing' && !val2) return;
 
     let queryStr = '';
-    if (mode === 'mgrs-to-ll') queryStr = `convert ${val1} to lat lon`;
-    else if (mode === 'll-to-mgrs') queryStr = `convert ${val1} to mgrs`;
-    else if (mode === 'dist-bearing') queryStr = `distance from ${val1} to ${val2}`;
-    else if (mode === 'zone-square') queryStr = `what zone and square is ${val1}`;
+    if (mode === 'mgrs-to-ll')    queryStr = `convert ${val1} to lat lon`;
+    else if (mode === 'll-to-mgrs')    queryStr = `convert ${val1} to mgrs`;
+    else if (mode === 'dist-bearing')  queryStr = `distance from ${val1} to ${val2}`;
+    else if (mode === 'zone-square')   queryStr = `what zone and square is ${val1}`;
 
-    const processing = document.getElementById('tool-processing');
-    const responseArea = document.getElementById('tool-response-area');
-    const errorEl = document.getElementById('tool-error');
-    const submitBtn = document.getElementById('tool-submit-btn');
-
-    processing.style.display = 'block';
-    responseArea.style.display = 'none';
-    errorEl.style.display = 'none';
-    submitBtn.classList.add('btn-querying');
-
-    try {
-      const res = await fetch('/query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: queryStr })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-
-      processing.style.display = 'none';
-      document.getElementById('tool-routed-tag').textContent = '[' + data.routed_to + ']';
-      document.getElementById('tool-answer').innerHTML = data.answer.replace(/\n/g, '<br>');
-      responseArea.style.display = 'block';
-    } catch (err) {
-      processing.style.display = 'none';
-      errorEl.textContent = '// ERROR: ' + err.message;
-      errorEl.style.display = 'block';
-    } finally {
-      submitBtn.classList.remove('btn-querying');
-    }
+    await submitQuery(queryStr, document.getElementById('tool-submit-btn'));
   }
 
   // ── Normal tool submit (non-MGRS) ──
   async function submitToolNormal() {
-    const input = document.getElementById('tool-input-normal');
-    const val = input.value.trim();
+    const val = document.getElementById('tool-input-normal').value.trim();
     if (!val) return;
-
-    const processing = document.getElementById('tool-processing');
-    const responseArea = document.getElementById('tool-response-area');
-    const errorEl = document.getElementById('tool-error');
-    const submitBtn = document.getElementById('tool-submit-btn-normal');
-
-    processing.style.display = 'block';
-    responseArea.style.display = 'none';
-    errorEl.style.display = 'none';
-    submitBtn.classList.add('btn-querying');
-
-    try {
-      const res = await fetch('/query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: val })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-
-      processing.style.display = 'none';
-      document.getElementById('tool-routed-tag').textContent = '[' + data.routed_to + ']';
-      document.getElementById('tool-answer').innerHTML = data.answer.replace(/\n/g, '<br>');
-      responseArea.style.display = 'block';
-    } catch (err) {
-      processing.style.display = 'none';
-      errorEl.textContent = '// ERROR: ' + err.message;
-      errorEl.style.display = 'block';
-    } finally {
-      submitBtn.classList.remove('btn-querying');
-    }
+    await submitQuery(val, document.getElementById('tool-submit-btn-normal'));
   }
 
-  // Tool page event listeners
-  document.getElementById('tool-submit-btn').addEventListener('click', submitMGRS);
-  document.getElementById('tool-back-btn').addEventListener('click', () => navigateTo(''));
-  document.getElementById('tool-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') submitMGRS();
-    if (e.key === 'Escape') document.getElementById('tool-input').value = '';
-  });
-  document.getElementById('tool-input-2-field').addEventListener('keydown', e => {
-    if (e.key === 'Enter') submitMGRS();
-    if (e.key === 'Escape') document.getElementById('tool-input-2-field').value = '';
-  });
-  document.getElementById('tool-submit-btn-normal').addEventListener('click', submitToolNormal);
-  document.getElementById('tool-input-normal').addEventListener('keydown', e => {
-    if (e.key === 'Enter') submitToolNormal();
-    if (e.key === 'Escape') document.getElementById('tool-input-normal').value = '';
-  });
-
-  // ── Dashboard menu interaction ──
-  const items = document.querySelectorAll('.menu-item');
-
-  items.forEach(item => {
-    item.addEventListener('click', () => {
-      navigateTo(item.dataset.route);
+  // ── All event listener wiring ──
+  function initListeners() {
+    // Color panel toggle
+    document.getElementById('color-btn').addEventListener('click', () => {
+      document.getElementById('color-panel').classList.toggle('open');
     });
-  });
 
-  // Dashboard keyboard
-  document.addEventListener('keydown', e => {
-    const dashInputFocused = document.activeElement === document.getElementById('query-input');
+    // Dashboard menu
+    document.querySelectorAll('.menu-item').forEach(item => {
+      item.addEventListener('click', () => navigateTo(item.dataset.route));
+    });
 
-    if (e.key === 'Escape' && dashInputFocused) {
-      document.getElementById('query-input').value = '';
-    }
-    if (e.key === 'Enter' && dashInputFocused) {
-      handleDashboardQuery();
-    }
-  });
+    // Dashboard query bar
+    document.getElementById('query-submit').addEventListener('click', handleDashboardQuery);
+    document.addEventListener('keydown', e => {
+      const dashInputFocused = document.activeElement === document.getElementById('query-input');
+      if (e.key === 'Escape' && dashInputFocused) document.getElementById('query-input').value = '';
+      if (e.key === 'Enter'  && dashInputFocused) handleDashboardQuery();
+    });
 
-  // Dashboard query submit
-  document.getElementById('query-submit').addEventListener('click', handleDashboardQuery);
+    // Tool view — navigation
+    document.getElementById('tool-back-btn').addEventListener('click', () => navigateTo(''));
+
+    // Tool view — MGRS inputs
+    document.getElementById('mgrs-mode-select').addEventListener('change', updateMGRSMode);
+    document.getElementById('tool-submit-btn').addEventListener('click', submitMGRS);
+    document.getElementById('tool-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitMGRS();
+      if (e.key === 'Escape') document.getElementById('tool-input').value = '';
+    });
+    document.getElementById('tool-input-2-field').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitMGRS();
+      if (e.key === 'Escape') document.getElementById('tool-input-2-field').value = '';
+    });
+
+    // Tool view — normal input
+    document.getElementById('tool-submit-btn-normal').addEventListener('click', submitToolNormal);
+    document.getElementById('tool-input-normal').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitToolNormal();
+      if (e.key === 'Escape') document.getElementById('tool-input-normal').value = '';
+    });
+
+    // Tool view — OPORD
+    document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
+    document.getElementById('opord-export-docx').addEventListener('click', () => exportOPORD('docx'));
+    document.getElementById('opord-export-pdf').addEventListener('click', () => exportOPORD('pdf'));
+
+    // Tool view — PACE
+    document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);
+
+    // Tool view — Intel Fusion
+    document.getElementById('intel-ingest-btn').addEventListener('click', ingestReport);
+    document.getElementById('intel-fuse-btn').addEventListener('click', fuseReports);
+    document.getElementById('intel-clear-btn').addEventListener('click', clearIntel);
+
+    // Tool view — ORBAT
+    document.getElementById('orbat-add-btn').addEventListener('click', addUnit);
+    initOrbatDelegation();
+
+    // Universal query bar
+    document.getElementById('universal-query-submit').addEventListener('click', handleUniversalQuery);
+    document.getElementById('universal-query-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleUniversalQuery();
+      if (e.key === 'Escape') document.getElementById('universal-query-input').value = '';
+    });
+  }
 
   function handleDashboardQuery() {
     const input = document.getElementById('query-input');
@@ -1955,131 +1595,15 @@
     navigateTo(tool, val);
   }
 
-  // ── Initial route ──
-  router();
-
-  // ══════════════════════════════════════════════════════════
-  // ARC MENU
-  // ══════════════════════════════════════════════════════════
-
-  const ARC = { pivotX: 0.65, pivotY: 0.38, radius: 0.75, arcStart: -50, arcEnd: 32, tilt: 0.30 };
-
-  function positionArcMenu() {
-    const main   = document.getElementById('main');
-    const emblem = document.getElementById('emblem-zone');
-    const items  = document.querySelectorAll('.menu-item');
-    if (!items.length) return;
-
-    const mRect = main.getBoundingClientRect();
-    const eRect = emblem.getBoundingClientRect();
-
-    const orbCx = eRect.left - mRect.left + eRect.width  * ARC.pivotX;
-    const orbCy = eRect.top  - mRect.top  + eRect.height * ARC.pivotY;
-    const radius = eRect.width * ARC.radius;
-    const n = items.length;
-
-    items.forEach((item, i) => {
-      const t        = n === 1 ? 0.5 : i / (n - 1);
-      const angleDeg = ARC.arcStart + t * (ARC.arcEnd - ARC.arcStart);
-      const angleRad = (angleDeg * Math.PI) / 180;
-      const x = orbCx + Math.cos(angleRad) * radius;
-      const y = orbCy + Math.sin(angleRad) * radius;
-      item.style.left      = x + 'px';
-      item.style.top       = y + 'px';
-      item.style.transform = `translateY(-50%) rotate(${angleDeg * ARC.tilt}deg)`;
-    });
-  }
-
-  positionArcMenu();
-  window.addEventListener('resize', positionArcMenu);
-
-  // ══════════════════════════════════════════════════════════
-  // WIREFRAME GLOBE
-  // ══════════════════════════════════════════════════════════
-
-  function initGlobe() {
-    const gc  = document.getElementById('globe-canvas');
-    const gx  = gc.getContext('2d');
-    const W   = gc.width, H = gc.height;
-    const cx  = W / 2,    cy = H / 2;
-    const R   = W * 0.42;
-    let   gAngle = 0;
-
-    function getRGB() {
-      return getComputedStyle(document.documentElement)
-        .getPropertyValue('--rgb').trim() || '0,255,65';
-    }
-
-    function project(x, y) {
-      return { x: cx + x * R, y: cy - y * R };
-    }
-
-    function drawLatitude(latRad, highlight) {
-      const yr = Math.sin(latRad);
-      const r  = Math.cos(latRad);
-      gx.beginPath();
-      let first = true;
-      const SEGS = 64;
-      for (let i = 0; i <= SEGS; i++) {
-        const lon = (i / SEGS) * Math.PI * 2 + gAngle;
-        const xr  = r * Math.cos(lon);
-        const z   = r * Math.sin(lon);
-        if (z < -0.05) { first = true; continue; }
-        const p = project(xr, yr);
-        first ? gx.moveTo(p.x, p.y) : gx.lineTo(p.x, p.y);
-        first = false;
-      }
-      const rgb = getRGB();
-      gx.strokeStyle = highlight ? `rgba(${rgb},0.75)` : `rgba(${rgb},0.18)`;
-      gx.lineWidth   = highlight ? 1.5 : 0.7;
-      gx.stroke();
-    }
-
-    function drawMeridian(lonOffset) {
-      gx.beginPath();
-      let first = true;
-      const SEGS = 64;
-      for (let i = 0; i <= SEGS; i++) {
-        const lat = (i / SEGS) * Math.PI - Math.PI / 2;
-        const lon = lonOffset + gAngle;
-        const xr  = Math.cos(lat) * Math.cos(lon);
-        const yr  = Math.sin(lat);
-        const z   = Math.cos(lat) * Math.sin(lon);
-        if (z < -0.05) { first = true; continue; }
-        const p = project(xr, yr);
-        first ? gx.moveTo(p.x, p.y) : gx.lineTo(p.x, p.y);
-        first = false;
-      }
-      const rgb = getRGB();
-      gx.strokeStyle = `rgba(${rgb},0.18)`;
-      gx.lineWidth   = 0.7;
-      gx.stroke();
-    }
-
-    function drawGlobeFrame() {
-      gx.clearRect(0, 0, W, H);
-
-      for (let lat = -90; lat <= 90; lat += 30) {
-        drawLatitude(lat * Math.PI / 180, lat === 0);
-      }
-      for (let lon = 0; lon < 360; lon += 30) {
-        drawMeridian(lon * Math.PI / 180);
-      }
-
-      gAngle = (gAngle + 0.18 * Math.PI / 180) % (Math.PI * 2);
-      requestAnimationFrame(drawGlobeFrame);
-    }
-
-    drawGlobeFrame();
-  }
-
-  initGlobe();
-
   // ══════════════════════════════════════════════════════════
   // SYS STATS
   // ══════════════════════════════════════════════════════════
 
   function initStats() {
+    const tempVal   = document.getElementById('temp-val');
+    const uptimeVal = document.getElementById('uptime-val');
+    const hostVal   = document.getElementById('host-val');
+
     function updateBar(id, val, max) {
       const bar   = document.getElementById(id + '-bar');
       const valEl = document.getElementById(id + '-val');
@@ -2102,25 +1626,30 @@
         if (d.temp !== null && d.temp !== undefined) {
           updateBar('temp', d.temp, 100);
         } else {
-          document.getElementById('temp-val').textContent = 'N/A';
+          tempVal.textContent = 'N/A';
         }
 
         const up = d.uptime;
         const h  = Math.floor(up / 3600);
         const m  = Math.floor((up % 3600) / 60);
         const s  = Math.floor(up % 60);
-        document.getElementById('uptime-val').textContent =
-          [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
-
-        document.getElementById('host-val').textContent = d.host;
+        uptimeVal.textContent = [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+        hostVal.textContent = d.host;
       } catch (e) { /* fail silently if backend not up */ }
     }
 
     poll();
-    setInterval(poll, 3000);
-  }
+    let statsInterval = setInterval(poll, 3000);
 
-  initStats();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearInterval(statsInterval);
+      } else {
+        poll();
+        statsInterval = setInterval(poll, 3000);
+      }
+    });
+  }
 
   // ── OPORD Builder ──
   let lastOpordResponse = null;
@@ -2167,9 +1696,9 @@
         if (!entry.analyst_text) continue;
         html += `<div class="opord-answer-field">`;
         html += `<div class="opord-answer-heading">${label}</div>`;
-        html += `<div class="opord-answer-body">${entry.analyst_text.replace(/\n/g, '<br>')}</div>`;
+        html += `<div class="opord-answer-body">${esc(entry.analyst_text).replace(/\n/g, '<br>')}</div>`;
         if (entry.doctrine_notes && entry.doctrine_notes !== 'No additional considerations.') {
-          html += `<div class="opord-answer-notes">${entry.doctrine_notes}</div>`;
+          html += `<div class="opord-answer-notes">${esc(entry.doctrine_notes)}</div>`;
         }
         html += `</div>`;
       }
@@ -2238,7 +1767,9 @@
 
       processing.style.display = 'none';
       document.getElementById('tool-routed-tag').textContent = '[pace_plan]';
-      document.getElementById('tool-answer').innerHTML = data.assessment.replace(/\n/g, '<br>');
+      const paceAnswerEl = document.getElementById('tool-answer');
+      paceAnswerEl.style.whiteSpace = 'pre-wrap';
+      paceAnswerEl.textContent = data.assessment;
       responseArea.style.display = 'block';
     } catch (err) {
       processing.style.display = 'none';
@@ -2297,7 +1828,7 @@
       const list = document.getElementById('intel-report-list');
       const entry = document.createElement('div');
       entry.className = 'intel-report-entry';
-      entry.innerHTML = `<span class="intel-report-id">${data.id}</span><span class="intel-report-preview">${text.substring(0, 80)}${text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${reliability}${credibility}</span>`;
+      entry.innerHTML = `<span class="intel-report-id">${esc(data.id)}</span><span class="intel-report-preview">${esc(text.substring(0, 80))}${text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${esc(reliability)}${esc(credibility)}</span>`;
       list.appendChild(entry);
 
       document.getElementById('intel-report-text').value = '';
@@ -2333,9 +1864,9 @@
       } else {
         for (const a of data.assessments) {
           html += `<div style="margin-bottom:14px;">`;
-          html += `<div style="font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:4px;">ASSESSMENT &nbsp;<span style="color:var(--green-dim)">[${a.confidence}]</span></div>`;
-          html += `<div style="font-size:12px;color:var(--green);line-height:1.6;">${a.assessment}</div>`;
-          html += `<div style="font-size:10px;color:var(--green-dim);margin-top:4px;">Supporting: ${a.supporting_reports.join(', ')}</div>`;
+          html += `<div style="font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:4px;">ASSESSMENT &nbsp;<span style="color:var(--green-dim)">[${esc(a.confidence)}]</span></div>`;
+          html += `<div style="font-size:12px;color:var(--green);line-height:1.6;">${esc(a.assessment)}</div>`;
+          html += `<div style="font-size:10px;color:var(--green-dim);margin-top:4px;">Supporting: ${a.supporting_reports.map(esc).join(', ')}</div>`;
           html += `</div>`;
         }
       }
@@ -2367,33 +1898,45 @@
     }
   }
 
-  document.getElementById('intel-ingest-btn').addEventListener('click', ingestReport);
-  document.getElementById('intel-fuse-btn').addEventListener('click', fuseReports);
-  document.getElementById('intel-clear-btn').addEventListener('click', clearIntel);
-
   // ── Order of Battle ──
   function orbatUnitRowHTML(unit) {
     const cls = unit.classification === 'friendly' ? 'orbat-class-friendly' : 'orbat-class-threat';
     return `
       <div class="orbat-unit-row" id="orbat-row-${unit.id}" data-unit-id="${unit.id}">
-        <span class="orbat-display orbat-callsign">${unit.callsign}</span>
-        <span class="orbat-display ${cls}">${unit.classification.toUpperCase()}</span>
-        <span class="orbat-display orbat-grid">${unit.grid}</span>
+        <span class="orbat-display orbat-callsign">${esc(unit.callsign)}</span>
+        <span class="orbat-display ${cls}">${esc(unit.classification).toUpperCase()}</span>
+        <span class="orbat-display orbat-grid">${esc(unit.grid)}</span>
         <div class="orbat-edit-inputs">
-          <input class="form-control orbat-edit-callsign" type="text" value="${unit.callsign}" placeholder="Callsign">
+          <input class="form-control orbat-edit-callsign" type="text" value="${esc(unit.callsign)}" placeholder="Callsign">
           <select class="form-control orbat-edit-class">
             <option value="friendly"${unit.classification === 'friendly' ? ' selected' : ''}>FRIENDLY</option>
             <option value="threat"${unit.classification === 'threat' ? ' selected' : ''}>THREAT</option>
           </select>
-          <input class="form-control orbat-edit-grid" type="text" value="${unit.grid}" placeholder="MGRS grid">
-          <button class="orbat-btn btn-outline" onclick="saveUnitRow('${unit.id}')">SAVE</button>
-          <button class="orbat-btn btn-outline" onclick="cancelEditRow('${unit.id}')">CANCEL</button>
+          <input class="form-control orbat-edit-grid" type="text" value="${esc(unit.grid)}" placeholder="MGRS grid">
+          <button class="orbat-btn btn-outline" data-action="save">SAVE</button>
+          <button class="orbat-btn btn-outline" data-action="cancel">CANCEL</button>
         </div>
         <div class="orbat-action-btns">
-          <button class="orbat-btn btn-outline edit-btn" onclick="editUnitRow('${unit.id}')">EDIT</button>
-          <button class="orbat-btn btn-outline" onclick="deleteUnitRow('${unit.id}')">DELETE</button>
+          <button class="orbat-btn btn-outline edit-btn" data-action="edit">EDIT</button>
+          <button class="orbat-btn btn-outline" data-action="delete">DELETE</button>
         </div>
       </div>`;
+  }
+
+  // Single delegated listener on the list — handles all row actions
+  function initOrbatDelegation() {
+    document.getElementById('orbat-unit-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const row = btn.closest('.orbat-unit-row');
+      if (!row) return;
+      const unitId = row.dataset.unitId;
+      const action = btn.dataset.action;
+      if (action === 'edit')   editUnitRow(unitId);
+      if (action === 'cancel') cancelEditRow(unitId);
+      if (action === 'save')   saveUnitRow(unitId);
+      if (action === 'delete') deleteUnitRow(unitId);
+    });
   }
 
   async function loadOrbat() {
@@ -2476,12 +2019,6 @@
     }
   }
 
-  document.getElementById('orbat-add-btn').addEventListener('click', addUnit);
-
-  document.getElementById('opord-generate-btn').addEventListener('click', submitOPORD);
-  document.getElementById('pace-check-btn').addEventListener('click', checkPACERedundancy);
-  document.getElementById('opord-export-docx').addEventListener('click', () => exportOPORD('docx'));
-  document.getElementById('opord-export-pdf').addEventListener('click', () => exportOPORD('pdf'));
 
   function handleUniversalQuery() {
     const input = document.getElementById('universal-query-input');
@@ -2492,11 +2029,10 @@
     navigateTo(tool, val);
   }
 
-  document.getElementById('universal-query-submit').addEventListener('click', handleUniversalQuery);
-  document.getElementById('universal-query-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleUniversalQuery();
-    if (e.key === 'Escape') document.getElementById('universal-query-input').value = '';
-  });
+  // ── Init ──
+  initListeners();
+  router();
+  initStats();
 </script>
 </body>
 </html>
