@@ -13,6 +13,16 @@ INGESTED_REPORTS = []
 
 ORDER_OF_BATTLE = []
 
+VALID_CLASSIFICATION = {'friendly', 'threat'}
+
+
+def clean_classification(value):
+    value = str(value).strip().lower()
+    if value not in VALID_CLASSIFICATION:
+        raise ValueError(f"classification must be one of {sorted(VALID_CLASSIFICATION)}")
+    return value
+
+
 DEFAULT_UNITS = [
     {"id": "unit_1", "callsign": "TALON-6",   "classification": "friendly", "grid": "38SMB 12345 67890"},
     {"id": "unit_2", "callsign": "RAVEN-2",   "classification": "friendly", "grid": "38SMB 12800 68100"},
@@ -329,7 +339,7 @@ def _parse_and_score(raw: str) -> list:
 
 def add_unit(callsign: str, classification: str, grid: str) -> dict:
     unit_id = f"unit_{len(ORDER_OF_BATTLE) + 1}"
-    unit = {"id": unit_id, "callsign": callsign, "classification": classification, "grid": grid}
+    unit = {"id": unit_id, "callsign": callsign, "classification": clean_classification(classification), "grid": grid}
     ORDER_OF_BATTLE.append(unit)
     return unit
 
@@ -338,7 +348,7 @@ def update_unit(unit_id: str, callsign: str = None, classification: str = None, 
     for u in ORDER_OF_BATTLE:
         if u["id"] == unit_id:
             if callsign: u["callsign"] = callsign
-            if classification: u["classification"] = classification
+            if classification is not None: u["classification"] = clean_classification(classification)
             if grid: u["grid"] = grid
             return u
     return None
