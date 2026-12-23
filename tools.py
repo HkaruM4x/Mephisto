@@ -2,6 +2,8 @@ import ollama
 import faiss
 import numpy as np
 import secrets
+import mgrs as mgrs_lib
+from mgrs.core import MGRSError
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
 LANGUAGE_MODEL = 'qwen2.5:7b-instruct'
@@ -15,11 +17,22 @@ ORDER_OF_BATTLE = []
 
 VALID_CLASSIFICATION = {'friendly', 'threat'}
 
+_m = mgrs_lib.MGRS()
+
 
 def clean_classification(value):
     value = str(value).strip().lower()
     if value not in VALID_CLASSIFICATION:
         raise ValueError(f"classification must be one of {sorted(VALID_CLASSIFICATION)}")
+    return value
+
+
+def clean_grid(value):
+    value = str(value).strip().upper()
+    try:
+        _m.toLatLon(value.replace(" ", "").encode())
+    except MGRSError:
+        raise ValueError("grid must be a valid MGRS coordinate")
     return value
 
 
@@ -339,7 +352,7 @@ def _parse_and_score(raw: str) -> list:
 
 def add_unit(callsign: str, classification: str, grid: str) -> dict:
     unit_id = f"unit_{len(ORDER_OF_BATTLE) + 1}"
-    unit = {"id": unit_id, "callsign": callsign, "classification": clean_classification(classification), "grid": grid}
+    unit = {"id": unit_id, "callsign": callsign, "classification": clean_classification(classification), "grid": clean_grid(grid)}
     ORDER_OF_BATTLE.append(unit)
     return unit
 
@@ -349,7 +362,7 @@ def update_unit(unit_id: str, callsign: str = None, classification: str = None, 
         if u["id"] == unit_id:
             if callsign: u["callsign"] = callsign
             if classification is not None: u["classification"] = clean_classification(classification)
-            if grid: u["grid"] = grid
+            if grid is not None: u["grid"] = clean_grid(grid)
             return u
     return None
 
