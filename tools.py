@@ -117,7 +117,10 @@ def mgrs_convert(query: str) -> str:
 
     if mgrs_match:
         raw = mgrs_match.group(0).replace(" ", "")
-        lat, lon = m.toLatLon(raw.encode())
+        try:
+            lat, lon = m.toLatLon(raw.encode())
+        except MGRSError:
+            return f"Invalid MGRS grid: {raw}"
         lat = round(lat, 6)
         lon = round(lon, 6)
         return (
@@ -191,7 +194,10 @@ def distance_bearing(query: str) -> str:
         if len(mgrs_matches) >= 2:
             for raw in mgrs_matches[:2]:
                 raw = raw.replace(" ", "")
-                lat, lon = m.toLatLon(raw.encode())
+                try:
+                    lat, lon = m.toLatLon(raw.encode())
+                except MGRSError:
+                    return f"Invalid MGRS grid: {raw}"
                 points.append((lat, lon))
         else:
             return "Need two points — either two lat/lon pairs or two MGRS grids."
