@@ -4,7 +4,7 @@ import faiss
 import numpy as np
 import ollama
 
-PROJECT_DIR = '/Users/hk/Bigproject'
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(PROJECT_DIR, 'vector_db.json')
 FAISS_FILE = os.path.join(PROJECT_DIR, 'vector_db.faiss')
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'

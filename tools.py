@@ -4,6 +4,7 @@ import numpy as np
 import secrets
 import mgrs as mgrs_lib
 from mgrs.core import MGRSError
+import os
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
 LANGUAGE_MODEL = 'qwen2.5:7b-instruct'
@@ -45,8 +46,9 @@ ORDER_OF_BATTLE.extend(DEFAULT_UNITS)
 
 RELIABILITY_ORDER = "ABCDEF"
 CREDIBILITY_ORDER = "123456"
-DB_FILE = '/Users/hk/Bigproject/vector_db.json'
-FAISS_FILE = '/Users/hk/Bigproject/vector_db.faiss'
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.path.join(PROJECT_DIR, 'vector_db.json')
+FAISS_FILE = os.path.join(PROJECT_DIR, 'vector_db.faiss')
 import re
 
 
