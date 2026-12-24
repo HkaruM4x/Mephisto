@@ -266,6 +266,7 @@ def export_opord_pdf():
     from reportlab.lib.units import inch
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
     from reportlab.lib import colors
+    from xml.sax.saxutils import escape
 
     data = request.get_json(silent=True) or {}
     fields = _parse_opord_body(data)
@@ -291,10 +292,10 @@ def export_opord_pdf():
         doctrine_notes = entry.get('doctrine_notes', '') if isinstance(entry, dict) else ''
 
         story.append(Paragraph(field.upper().replace('_', ' '), heading1))
-        story.append(Paragraph(analyst_text or '(not provided)', body))
+        story.append(Paragraph(escape(analyst_text) or '(not provided)', body))
 
         if doctrine_notes and doctrine_notes != 'No additional considerations.':
-            story.append(Paragraph(f'Doctrine: {doctrine_notes}', note))
+            story.append(Paragraph(f'Doctrine: {escape(doctrine_notes)}', note))
 
         story.append(Spacer(1, 0.1 * inch))
 
