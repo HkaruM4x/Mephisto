@@ -149,9 +149,10 @@ def stats():
     try:
         with open('/sys/class/thermal/thermal_zone0/temp') as f:
             temp = int(f.read().strip()) / 1000.0
-    except:
+    except (OSError, ValueError):
         pass
     return { 'cpu': cpu, 'mem': mem, 'temp': temp, 'uptime': time.time() - START_TIME, 'host': socket.gethostname() }
+
 
 
 @app.route('/')
@@ -250,12 +251,11 @@ def export_opord_docx():
     doc.save(tmp.name)
 
     try:
-        return send_file(tmp.name, as_attachment=True, download_name='OPORD.docx',
-                         mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+        return send_file(tmp.name, as_attachment=True, download_name='OPORD.docx',mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
     finally:
         try:
             os.unlink(tmp.name)
-        except Exception:
+        except OSError:
             pass
 
 
@@ -306,7 +306,7 @@ def export_opord_pdf():
     finally:
         try:
             os.unlink(tmp.name)
-        except Exception:
+        except OSError:
             pass
 
 
