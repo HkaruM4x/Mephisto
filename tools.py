@@ -83,10 +83,25 @@ def retrieve(query, top_n=5):
 MIN_SCORE = 0.65
 
 
+# Titles from FM 6-0, so "S6" matches how the doctrine describes the job
+STAFF_ROLES = {
+    '1': 'personnel', '2': 'intelligence', '3': 'operations',
+    '4': 'logistics', '5': 'plans', '6': 'signal',
+}
+
+
+def expand_staff(query):
+    def full_name(match):
+        letter, number = match.group(1).upper(), match.group(2)
+        return f"{letter}-{number} {STAFF_ROLES[number]} staff officer"
+    return re.sub(r'\b([SG])-?([1-6])\b', full_name, query, flags=re.IGNORECASE)
+
+
 def rag_search(query: str) -> str:
-    retrieved = retrieve(query)
+    retrieved = retrieve(expand_staff(query))
     if not retrieved or retrieved[0][1] < MIN_SCORE:
-        return "Not covered by the loaded doctrine."
+        return ("Not covered by the loaded doctrine. If this is a military "
+                "question, try adding more detail or spelling out abbreviations.")
 
     context_blocks = []
     for chunk, _ in retrieved:
