@@ -1,6 +1,5 @@
 # Mephisto
 
-![Mephisto](mephisto.png)
 
 A local RAG (Retrieval-Augmented Generation) military AI agent with a terminal-style tactical dashboard. No cloud. No API keys. Everything runs on your machine via Ollama.
 
