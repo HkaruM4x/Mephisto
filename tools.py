@@ -79,8 +79,15 @@ def retrieve(query, top_n=5):
     return [(CHUNKS[i], float(distances[0][j])) for j, i in enumerate(indices[0]) if i != -1]
 
 
+# S18: below this similarity, the doctrine doesn't cover the question
+MIN_SCORE = 0.65
+
+
 def rag_search(query: str) -> str:
     retrieved = retrieve(query)
+    if not retrieved or retrieved[0][1] < MIN_SCORE:
+        return "Not covered by the loaded doctrine."
+
     context_blocks = []
     for chunk, _ in retrieved:
         label = f"[{chunk['source']} > {chunk['section']}]"
