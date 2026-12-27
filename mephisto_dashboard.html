@@ -1397,6 +1397,7 @@
     } else if (isPACE) {
       prefillPACE();
     } else if (isIntel) {
+      loadReports();
       document.getElementById('intel-report-text').focus();
     } else if (isOrbat) {
       loadOrbat();
@@ -1806,6 +1807,22 @@
   }
 
   // ── Intel Fusion ──
+  function reportRowHTML(r) {
+    return `<div class="intel-report-entry"><span class="intel-report-id">${esc(r.id)}</span><span class="intel-report-preview">${esc(r.text.substring(0, 80))}${r.text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${esc(r.reliability)}${esc(r.credibility)}</span></div>`;
+  }
+
+  async function loadReports() {
+    try {
+      const res = await fetch('/intel/list');
+      if (!res.ok) throw new Error(await errorText(res));
+      const reports = await res.json();
+      document.getElementById('intel-report-list').innerHTML = reports.map(reportRowHTML).join('');
+    } catch (err) {
+      document.getElementById('tool-error').textContent = '// REPORT LOAD ERROR: ' + err.message;
+      document.getElementById('tool-error').style.display = 'block';
+    }
+  }
+
   async function ingestReport() {
     const text = document.getElementById('intel-report-text').value.trim();
     const reliability = document.getElementById('intel-reliability').value;
@@ -1826,10 +1843,7 @@
       const data = await res.json();
 
       const list = document.getElementById('intel-report-list');
-      const entry = document.createElement('div');
-      entry.className = 'intel-report-entry';
-      entry.innerHTML = `<span class="intel-report-id">${esc(data.id)}</span><span class="intel-report-preview">${esc(text.substring(0, 80))}${text.length > 80 ? '…' : ''}</span><span class="intel-report-rating">${esc(reliability)}${esc(credibility)}</span>`;
-      list.appendChild(entry);
+      list.insertAdjacentHTML('beforeend', reportRowHTML({ id: data.id, text, reliability, credibility }));
 
       document.getElementById('intel-report-text').value = '';
     } catch (err) {

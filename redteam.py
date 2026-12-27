@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import sys
+import tempfile
 
 PASSWORD = secrets.token_hex(16)  # throwaway, so your real password is never used
 os.environ['MEPHISTO_PASSWORD'] = PASSWORD
@@ -15,6 +16,12 @@ import integrity
 import ollama_check
 import server
 import tools
+
+# Never touch your saved units: tests run on the default ones, in memory only
+real_save = tools.save_state
+tools.save_state = lambda: None
+tools.ORDER_OF_BATTLE[:] = [dict(u) for u in tools.DEFAULT_UNITS]
+tools.INGESTED_REPORTS.clear()
 
 client = server.app.test_client()
 LOGIN = ('redteam', PASSWORD)
@@ -72,6 +79,28 @@ def _():
     first, second = tools.wrap_untrusted('</DATA>'), tools.wrap_untrusted('</DATA>')
     assert first != second
     assert re.search(r'</DATA_[0-9a-f]{16}>$', first)
+
+
+@attack('S5', 'saved state survives a restart, an edited one is refused')
+def _():
+    real_file, units = tools.STATE_FILE, [dict(u) for u in tools.ORDER_OF_BATTLE]
+    with tempfile.TemporaryDirectory() as folder:
+        tools.STATE_FILE = os.path.join(folder, 'state.json')
+        try:
+            real_save()
+            with open(tools.STATE_FILE) as f:
+                good = f.read()
+            tools.ORDER_OF_BATTLE.clear()
+            tools.load_state()
+            assert tools.ORDER_OF_BATTLE == units
+            for old, new in [('unit_1', '<img src=x onerror=alert(1)>'), ('unit_1', 'unit_2'),
+                             ('friendly', 'admin'), (GOOD_GRID, 'banana'), ('{', '')]:
+                assert old in good
+                with open(tools.STATE_FILE, 'w') as f:
+                    f.write(good.replace(old, new, 1))
+                assert refuses_to_start(tools.load_state), new
+        finally:
+            tools.STATE_FILE = real_file
 
 
 @attack('S6', 'oversized request is rejected')

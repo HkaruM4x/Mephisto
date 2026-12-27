@@ -5,6 +5,9 @@ import secrets
 import mgrs as mgrs_lib
 from mgrs.core import MGRSError
 from integrity import verify_hashes
+import functools
+import json
+import threading
 import os
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
@@ -326,6 +329,77 @@ In 2-3 sentences, explain the redundancy risk posed by these specific conflicts,
         return "(model unavailable) Rule-based check found: " + " ".join(conflicts)
 
 
+# S5: keep units and reports across restarts
+STATE_FILE = os.path.join(PROJECT_DIR, 'state.json')
+STATE_LOCK = threading.Lock()
+
+
+def save_state():
+    # Write a new file, then swap it in, so a crash can't leave half a file
+    temp = STATE_FILE + '.tmp'
+    with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:
+        json.dump({'units': ORDER_OF_BATTLE, 'reports': INGESTED_REPORTS}, f, indent=2)
+    os.replace(temp, STATE_FILE)
+
+
+def clean_id(value, kind):
+    if not re.fullmatch(kind + r'_[0-9]+', value):
+        raise ValueError(f'bad {kind} id')
+    return value
+
+
+def clean_rating(value, allowed):
+    if len(value) != 1 or value not in allowed:
+        raise ValueError('bad rating')
+    return value
+
+
+def load_state():
+    if not os.path.exists(STATE_FILE):
+        return
+    try:
+        with open(STATE_FILE, encoding='utf-8') as f:
+            state = json.load(f)
+        # Treat the file like user input: check every value before using it
+        units = [{
+            'id': clean_id(u['id'], 'unit'),
+            'callsign': str(u['callsign']),
+            'classification': clean_classification(u['classification']),
+            'grid': clean_grid(u['grid']),
+        } for u in state['units']]
+        reports = [{
+            'id': clean_id(r['id'], 'report'),
+            'text': str(r['text']),
+            'reliability': clean_rating(r['reliability'], RELIABILITY_ORDER),
+            'credibility': clean_rating(r['credibility'], CREDIBILITY_ORDER),
+        } for r in state['reports']]
+        for items in (units, reports):
+            if len({item['id'] for item in items}) != len(items):
+                raise ValueError('duplicate id')
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise SystemExit(f'state.json is damaged or was edited ({type(e).__name__}: {e}). '
+                         'Fix it, or rename it to start fresh.')
+    ORDER_OF_BATTLE[:] = units
+    INGESTED_REPORTS[:] = reports
+    print(f'Restored {len(units)} units and {len(reports)} reports.')
+
+
+def saves_state(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        with STATE_LOCK:
+            result = func(*args, **kwargs)
+            save_state()
+            return result
+    return wrapper
+
+
+@saves_state
+def clear_reports():
+    INGESTED_REPORTS.clear()
+
+
+@saves_state
 def ingest_report(text: str, reliability: str, credibility: str) -> dict:
     report_id = f"report_{len(INGESTED_REPORTS) + 1}"
     report = {
@@ -382,6 +456,7 @@ def _parse_and_score(raw: str) -> list:
     return results
 
 
+@saves_state
 def add_unit(callsign: str, classification: str, grid: str) -> dict:
     numbers = [int(u["id"].split("_")[1]) for u in ORDER_OF_BATTLE]
     unit_id = f"unit_{max(numbers, default=0) + 1}"
@@ -390,16 +465,21 @@ def add_unit(callsign: str, classification: str, grid: str) -> dict:
     return unit
 
 
+@saves_state
 def update_unit(unit_id: str, callsign: str = None, classification: str = None, grid: str = None):
+    # Check everything first, so a bad value can't leave a half-updated unit
+    if classification is not None: classification = clean_classification(classification)
+    if grid is not None: grid = clean_grid(grid)
     for u in ORDER_OF_BATTLE:
         if u["id"] == unit_id:
             if callsign: u["callsign"] = callsign
-            if classification is not None: u["classification"] = clean_classification(classification)
-            if grid is not None: u["grid"] = clean_grid(grid)
+            if classification is not None: u["classification"] = classification
+            if grid is not None: u["grid"] = grid
             return u
     return None
 
 
+@saves_state
 def delete_unit(unit_id: str) -> bool:
     before = len(ORDER_OF_BATTLE)
     ORDER_OF_BATTLE[:] = [u for u in ORDER_OF_BATTLE if u["id"] != unit_id]
@@ -413,5 +493,6 @@ def build_opord(query: str) -> str:
     return "build_opord placeholder"
 
 
-# load DB when this file is imported
+# load DB and saved state when this file is imported
 load_db()
+load_state()

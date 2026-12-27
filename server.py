@@ -125,7 +125,7 @@ if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
     build_db()
 
 from agent import run_mephisto  # noqa: E402 — intentional late import
-from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, INGESTED_REPORTS, ORDER_OF_BATTLE, add_unit, update_unit, delete_unit, wrap_untrusted, VALID_CLASSIFICATION  # noqa: E402
+from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, clear_reports, INGESTED_REPORTS, ORDER_OF_BATTLE, add_unit, update_unit, delete_unit, wrap_untrusted, VALID_CLASSIFICATION  # noqa: E402
 import tempfile
 
 verify_ollama([LANGUAGE_MODEL, EMBEDDING_MODEL])  # S14: refuse an old Ollama or changed model
@@ -426,9 +426,14 @@ def intel_fuse():
     return jsonify({"assessments": fuse_reports()})
 
 
+@app.route('/intel/list')
+def intel_list():
+    return jsonify(INGESTED_REPORTS)
+
+
 @app.route('/intel/clear', methods=['POST'])
 def intel_clear():
-    INGESTED_REPORTS.clear()
+    clear_reports()
     return jsonify({"status": "cleared", "count": len(INGESTED_REPORTS)})
 
 
