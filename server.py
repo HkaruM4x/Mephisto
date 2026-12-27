@@ -9,6 +9,9 @@ from collections import Counter
 from flask import Flask, request, jsonify, send_file
 from flask import request
 import secrets
+import functools
+import logging
+import threading
 
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
@@ -126,8 +129,40 @@ import tempfile
 # ── Flask app ─────────────────────────────────────────────────────────────────
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 64 * 1024  # S6: reject requests over 64 KB
 
 PASSWORD = os.environ["MEPHISTO_PASSWORD"]
+
+# S6: only one LLM request at a time
+LLM_LOCK = threading.Lock()
+
+
+def one_at_a_time(route):
+    @functools.wraps(route)
+    def wrapper(*args, **kwargs):
+        if not LLM_LOCK.acquire(blocking=False):
+            return jsonify({'error': 'model is busy, try again in a moment'}), 429
+        try:
+            return route(*args, **kwargs)
+        finally:
+            LLM_LOCK.release()
+    return wrapper
+
+
+# S15: record what was requested, never the content
+audit = logging.getLogger('mephisto.audit')
+audit.setLevel(logging.INFO)
+audit.propagate = False
+_audit_file = logging.FileHandler(os.path.join(PROJECT_DIR, 'audit.log'))
+_audit_file.setFormatter(logging.Formatter('%(asctime)s %(message)s'))
+audit.addHandler(_audit_file)
+
+
+@app.after_request
+def write_audit(response):
+    if request.path != '/api/stats' or response.status_code != 200:
+        audit.info('%s %r %s', request.method, request.path, response.status_code)
+    return response
 
 
 
@@ -161,6 +196,7 @@ def index():
 
 
 @app.route('/query', methods=['POST'])
+@one_at_a_time
 def query():
     data = request.get_json(silent=True) or {}
     q = data.get('query', '').strip()
@@ -210,6 +246,7 @@ def _parse_opord_body(data):
 
 
 @app.route('/opord', methods=['POST'])
+@one_at_a_time
 def opord():
     data = request.get_json(silent=True) or {}
     fields = _parse_opord_body(data)
@@ -379,6 +416,7 @@ def intel_ingest():
 
 
 @app.route('/intel/fuse', methods=['POST'])
+@one_at_a_time
 def intel_fuse():
     return jsonify({"assessments": fuse_reports()})
 
@@ -395,6 +433,7 @@ def pace_defaults():
 
 
 @app.route('/pace/check', methods=['POST'])
+@one_at_a_time
 def pace_check():
     data = request.get_json(silent=True) or {}
     assessment = check_pace_redundancy(data)

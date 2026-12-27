@@ -10,3 +10,4 @@ venv/
 .claude/
 SECURITY.md
 venv312/
+audit.log
