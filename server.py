@@ -13,6 +13,7 @@ import functools
 import logging
 import threading
 from integrity import save_hashes
+from ollama_check import verify_ollama
 
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
@@ -126,6 +127,8 @@ if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
 from agent import run_mephisto  # noqa: E402 — intentional late import
 from tools import retrieve, LANGUAGE_MODEL, DEFAULT_PACE, check_pace_redundancy, ingest_report, fuse_reports, INGESTED_REPORTS, ORDER_OF_BATTLE, add_unit, update_unit, delete_unit, wrap_untrusted, VALID_CLASSIFICATION  # noqa: E402
 import tempfile
+
+verify_ollama([LANGUAGE_MODEL, EMBEDDING_MODEL])  # S14: refuse an old Ollama or changed model
 
 
 # ── Flask app ─────────────────────────────────────────────────────────────────
