@@ -3,6 +3,7 @@ from collections import Counter
 import faiss
 import numpy as np
 import ollama
+from integrity import save_hashes, verify_hashes
 
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(PROJECT_DIR, 'vector_db.json')
@@ -90,6 +91,8 @@ def smart_chunk(text, filename):
 
 
 def main():
+    verify_hashes()  # S13: never build on a changed database
+
     # Step A — backup existing index before touching anything
     shutil.copy(DB_FILE, DB_FILE + '.bak')
     shutil.copy(FAISS_FILE, FAISS_FILE + '.bak')
@@ -129,6 +132,7 @@ def main():
     with open(DB_FILE, 'w') as f:
         json.dump(chunks_list, f)
     faiss.write_index(index, FAISS_FILE)
+    save_hashes()
     print(f'Done — {added} new chunks added. Total now: {len(chunks_list)}.')
 
 

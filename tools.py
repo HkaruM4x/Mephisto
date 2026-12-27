@@ -4,6 +4,7 @@ import numpy as np
 import secrets
 import mgrs as mgrs_lib
 from mgrs.core import MGRSError
+from integrity import verify_hashes
 import os
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
@@ -65,6 +66,7 @@ def wrap_untrusted(content: str, label: str = "DATA") -> str:
 def load_db():
     import json
     global CHUNKS, INDEX
+    verify_hashes()  # S13: refuse to load a changed database
     with open(DB_FILE, 'r') as f:
         CHUNKS = json.load(f)
     INDEX = faiss.read_index(FAISS_FILE)

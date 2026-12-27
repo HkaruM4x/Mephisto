@@ -12,6 +12,7 @@ import secrets
 import functools
 import logging
 import threading
+from integrity import save_hashes
 
 
 EMBEDDING_MODEL = 'hf.co/CompendiumLabs/bge-base-en-v1.5-gguf'
@@ -112,6 +113,7 @@ def build_db():
     with open(DB_FILE, 'w') as f:
         json.dump(chunks_list, f)
     faiss.write_index(index, FAISS_FILE)
+    save_hashes()
     print(f'Database saved — {len(chunks_list)} chunks total.')
 
 
