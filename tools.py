@@ -383,7 +383,8 @@ def _parse_and_score(raw: str) -> list:
 
 
 def add_unit(callsign: str, classification: str, grid: str) -> dict:
-    unit_id = f"unit_{len(ORDER_OF_BATTLE) + 1}"
+    numbers = [int(u["id"].split("_")[1]) for u in ORDER_OF_BATTLE]
+    unit_id = f"unit_{max(numbers, default=0) + 1}"
     unit = {"id": unit_id, "callsign": callsign, "classification": clean_classification(classification), "grid": clean_grid(grid)}
     ORDER_OF_BATTLE.append(unit)
     return unit
@@ -400,9 +401,8 @@ def update_unit(unit_id: str, callsign: str = None, classification: str = None, 
 
 
 def delete_unit(unit_id: str) -> bool:
-    global ORDER_OF_BATTLE
     before = len(ORDER_OF_BATTLE)
-    ORDER_OF_BATTLE = [u for u in ORDER_OF_BATTLE if u["id"] != unit_id]
+    ORDER_OF_BATTLE[:] = [u for u in ORDER_OF_BATTLE if u["id"] != unit_id]
     return len(ORDER_OF_BATTLE) < before
 
 

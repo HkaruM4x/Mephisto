@@ -1475,7 +1475,7 @@
         body: JSON.stringify({ query: queryStr }),
         signal: activeController.signal
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const data = await res.json();
 
       EL.processing().style.display = 'none';
@@ -1678,7 +1678,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ situation, mission, execution, sustainment, command_and_signal })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const data = await res.json();
       lastOpordResponse = data;
 
@@ -1762,7 +1762,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pace)
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const data = await res.json();
 
       processing.style.display = 'none';
@@ -1789,7 +1789,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(lastOpordResponse)
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1822,7 +1822,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, reliability, credibility })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const data = await res.json();
 
       const list = document.getElementById('intel-report-list');
@@ -1855,7 +1855,7 @@
 
     try {
       const res = await fetch('/intel/fuse', { method: 'POST' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const data = await res.json();
 
       let html = '';
@@ -1888,7 +1888,7 @@
   async function clearIntel() {
     try {
       const res = await fetch('/intel/clear', { method: 'POST' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       document.getElementById('intel-report-list').innerHTML = '';
       document.getElementById('tool-response-area').style.display = 'none';
       document.getElementById('tool-error').style.display = 'none';
@@ -1939,10 +1939,19 @@
     });
   }
 
+  // Show the server's reason, not just the status code
+  async function errorText(res) {
+    try {
+      const data = await res.json();
+      if (data.error) return data.error;
+    } catch (e) { /* the response was not JSON */ }
+    return 'HTTP ' + res.status;
+  }
+
   async function loadOrbat() {
     try {
       const res = await fetch('/orbat/list');
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const units = await res.json();
       const list = document.getElementById('orbat-unit-list');
       list.innerHTML = units.map(orbatUnitRowHTML).join('');
@@ -1957,6 +1966,7 @@
     const classification = document.getElementById('orbat-new-class').value;
     const grid = document.getElementById('orbat-new-grid').value.trim();
     if (!callsign || !grid) return;
+    document.getElementById('tool-error').style.display = 'none';
 
     try {
       const res = await fetch('/orbat/add', {
@@ -1964,7 +1974,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ callsign, classification, grid })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const unit = await res.json();
       document.getElementById('orbat-unit-list').insertAdjacentHTML('beforeend', orbatUnitRowHTML(unit));
       document.getElementById('orbat-new-callsign').value = '';
@@ -1999,7 +2009,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ callsign, classification, grid })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       const unit = await res.json();
       row.outerHTML = orbatUnitRowHTML(unit);
     } catch (err) {
@@ -2011,7 +2021,7 @@
   async function deleteUnitRow(unitId) {
     try {
       const res = await fetch(`/orbat/delete/${unitId}`, { method: 'POST' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(await errorText(res));
       document.getElementById('orbat-row-' + unitId).remove();
     } catch (err) {
       document.getElementById('tool-error').textContent = '// DELETE ERROR: ' + err.message;
