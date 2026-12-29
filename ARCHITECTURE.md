@@ -118,15 +118,13 @@ Everything runs locally. No outbound network calls are made outside of Ollama on
 |------|------|
 | `server.py` | Entry point for the web app. Flask server, DB auto-build on cold start, serves dashboard, exposes `/query`, `/opord`, `/export/opord/*`, and `/api/stats`. |
 | `agent.py` | Thin orchestrator. Calls `route_query()` then dispatches to the matching tool. Returns a typed dict. |
-| `router.py` | Stateless keyword classifier. Maps query text to a tool name string. |
-| `tools.py` | All tool implementations. Loads the vector DB on import. Owns `CHUNKS`, `INDEX`, `INGESTED_REPORTS`, and `ORDER_OF_BATTLE` globals. Implements `ingest_report()`, `fuse_reports()`, `_parse_and_score()` for Intel Fusion, and `add_unit()`, `update_unit()`, `delete_unit()` for Order of Battle. Also owns `wrap_untrusted()` — the shared prompt injection mitigation helper used by both `fuse_reports()` and `_build_opord_field()`. |
-| `main.py` | Alternative CLI entry point (predates the server). Contains its own copies of `smart_chunk`, `load_db`, `save_db`, `retrieve`, and `chat()` — used only when running the CLI directly. |
+| `router.py` | Stateless keyword classifier. Maps query text to a tool name string. Requires a coordinate present before routing to any geo tool. |
+| `tools.py` | All tool implementations. Loads the vector DB on import. Owns `CHUNKS`, `INDEX`, `INGESTED_REPORTS`, and `ORDER_OF_BATTLE` globals. Saves/loads both lists to `state.json` on every mutation. Implements `ingest_report()`, `fuse_reports()`, `_parse_and_score()` for Intel Fusion, and `add_unit()`, `update_unit()`, `delete_unit()` for Order of Battle. Also owns `wrap_untrusted()` — the shared prompt injection mitigation helper. |
 | `mephisto_dashboard.html` | Self-contained single-file SPA. All CSS, HTML, and JS inline. Served by Flask at `/`. |
 | `vector_db.json` | Persisted chunk metadata list — `[{text, source, section}, ...]`. Auto-generated. |
 | `vector_db.faiss` | Persisted FAISS flat index. Binary. Parallel to `vector_db.json` by position. Auto-generated. |
+| `state.json` | Persisted units and intel reports. Written atomically on every change; HMAC-verified on load. Auto-generated. |
 | `*.txt` | Doctrine source documents. Ingested on first run when no DB is found. |
-
-> **Note on duplication:** `main.py` and `server.py` both contain copies of `smart_chunk`, `is_header`, and DB helpers. The canonical versions used by the production server path are in `server.py` (for building) and `tools.py` (for querying). `main.py` is a standalone CLI that predates the server and is kept as a development tool.
 
 ---
 
@@ -195,7 +193,6 @@ Export path:
 11. CLEAR ALL POSTs to /intel/clear → INGESTED_REPORTS.clear(); JS empties the report list
 ```
 
-For a direct CLI query via `main.py`, steps 1–5 and 13–14 are replaced by stdin/stdout.
 
 ---
 
@@ -332,26 +329,22 @@ The initial corpus was built by `build_db()` at first run. Subsequent manual exp
 
 `router.py` — `route_query(query: str) -> str`
 
-Pure keyword and regex matching. No ML inference. Deterministic and runs in microseconds. Priority order — first match wins:
+Pure keyword and regex matching. No ML inference. Deterministic and runs in microseconds.
+
+All three geo tools require the query to contain an MGRS grid (`\d{2}[A-Z][A-Z]{2}\s*\d+`) or a decimal lat/lon pair (`-?\d+\.\d+,\s?-?\d+\.\d+`). Without a coordinate, the query falls directly to `rag_search` — this prevents substring false-positives such as "platoon" matching "lat" or "march pace" matching "pace".
+
+Priority order — first match wins:
 
 ```
-1. Keywords: distance, bearing                         → "distance_bearing"
+1. Coordinate present AND keywords: distance, bearing  → "distance_bearing"
 
-2. Keywords: zone, square, breakdown, grid zone,
-             100k square                               → "grid_overlay"
+2. Coordinate present AND keywords: zone, square,
+   breakdown, grid zone, 100k square                   → "grid_overlay"
 
-3. Keywords: mgrs, grid, coordinate, convert, lat,
-             lon, latitude, longitude
-   OR regex: \d{2}[A-Z][A-Z]{2}\s?\d{5}\s?\d{5}      → "mgrs_convert"
+3. Coordinate present (any MGRS grid or lat/lon pair)  → "mgrs_convert"
 
-4. Keywords: pace, comms, comms plan                   → "generate_pace"
-
-5. Keywords: opord, operations order, fragmentary      → "build_opord"
-
-6. Default fallback                                    → "rag_search"
+4. Default fallback                                    → "rag_search"
 ```
-
-The MGRS regex (step 3) catches bare coordinate strings like `38SMB 12345 67890` even without any trigger keywords, so a user can paste a raw grid and it routes correctly. The `distance_bearing` and `grid_overlay` checks (steps 1–2) must precede the broader MGRS block because "distance", "bearing", "zone", and "square" would otherwise be swallowed by the generic `grid` / `coordinate` keywords.
 
 ### 5.2 Tool Dispatch
 
@@ -363,8 +356,6 @@ TOOL_MAP = {
     "mgrs_convert":     mgrs_convert,
     "distance_bearing": distance_bearing,
     "grid_overlay":     grid_overlay,
-    "generate_pace":    generate_pace,
-    "build_opord":      build_opord,
 }
 
 def run_mephisto(user_query):
@@ -435,15 +426,9 @@ Parses an MGRS grid string and breaks it into its structural components without 
 
 **Output:** Grid Zone Designator, 100,000m Square ID, easting, northing, precision label, and the canonical full grid string.
 
-### `generate_pace(query)` — Fully implemented
+### PACE Plan — `check_pace_redundancy(pace_data)` in `tools.py`
 
-Presents a 4-tier PACE (Primary / Alternate / Contingency / Emergency) communications plan pre-filled with a fictional CEOI-style default, then checks the plan for transport redundancy risk.
-
-Real CEOI data is controlled/classified and cannot be used here, so `DEFAULT_PACE` in `tools.py` contains a realistic-but-fictional example that gives the analyst a starting point to edit rather than a blank form.
-
-**Redundancy check — `check_pace_redundancy(pace_data)`**
-
-Implemented in `tools.py`. Accepts the four-tier plan dict and:
+Accepts the four-tier plan dict and:
 
 1. Extracts the `transport` field from each tier, strips whitespace.
 2. Iterates the tiers, using `transport.lower()` as the dict key for comparison while preserving the analyst's original casing in all displayed output. This catches case mismatches ("FM Radio" vs "FM radio") that would otherwise be missed by an exact-string comparison.
@@ -451,11 +436,9 @@ Implemented in `tools.py`. Accepts the four-tier plan dict and:
 4. **If no conflicts found:** returns a deterministic string listing all distinct transports immediately — the LLM is never invoked.
 5. **If conflicts exist:** builds a prompt with the conflict list and calls `qwen2.5:7b-instruct` to explain the risk in doctrine-grounded language. This is the only path that reaches the model.
 
+The `/pace/check` route in `server.py` calls this function directly; it bypasses `run_mephisto()` entirely.
+
 **Why rule-based first, LLM only on conflict — see §12.**
-
-### `build_opord(query)` — Stub (in tools.py)
-
-Returns `"build_opord placeholder"`. The single-string query interface used by `TOOL_MAP` is not how OPORD generation is actually implemented. The real OPORD builder lives in `server.py` as a dedicated `/opord` route that accepts structured per-paragraph input — see §7.
 
 ### `ingest_report(text, reliability, credibility)` — Fully implemented
 
@@ -503,7 +486,7 @@ Parses the LLM's structured output into scored result objects.
 
 ## 7. Flask API Server
 
-`server.py` — binds to `0.0.0.0:5001`
+`server.py` — binds to `127.0.0.1:5001` (loopback only). Every route requires HTTP Basic authentication; the password is read from the `MEPHISTO_PASSWORD` environment variable at startup — the server exits with a clear message if it is missing or blank.
 
 ### Endpoints
 
@@ -1055,7 +1038,7 @@ Confidence tag format: `{worst_reliability}{worst_credibility}` using NATO admir
 | DOCX export | `python-docx` | OPORD Word document generation |
 | PDF export | `reportlab` (Platypus) | OPORD PDF generation |
 
-Python: 3.9. All dependencies installed in `./venv/`.
+Python: 3.12. All dependencies installed in `./venv312/`.
 
 ---
 
@@ -1064,24 +1047,30 @@ Python: 3.9. All dependencies installed in `./venv/`.
 ```
 python server.py
   │
+  ├── [module level] check MEPHISTO_PASSWORD env var — exit if missing/blank
+  │
   ├── [module level] check for vector_db.json + vector_db.faiss
   │   └── Missing → build_db()
-  │       ├── scan PROJECT_DIR for *.txt files
-  │       ├── smart_chunk() each document
+  │       ├── scan PROJECT_DIR for *.txt files (skips requirements.txt)
+  │       ├── smart_chunk() each document (errors='replace' for non-UTF-8)
   │       ├── ollama.embed() each chunk  ← Ollama must be running
   │       ├── faiss.normalize_L2() + INDEX.add()
-  │       └── write vector_db.json + vector_db.faiss
+  │       └── write vector_db.json + vector_db.faiss + db_hashes.json
   │
   ├── [module level] from agent import run_mephisto  (late import)
   │   └── imports router.py  (no side effects)
   │   └── imports tools.py
-  │       └── load_db()  → reads vector_db.json into CHUNKS[], reads vector_db.faiss into INDEX
+  │       ├── verify_hashes()  → refuse tampered database
+  │       ├── load_db()  → reads vector_db.json into CHUNKS[], vector_db.faiss into INDEX
+  │       └── load_state()  → reads state.json (units + reports, HMAC-verified)
   │
-  └── app.run(host='0.0.0.0', port=5001, debug=False)
+  ├── [module level] verify_ollama()  → refuse old Ollama or swapped model
+  │
+  └── app.run(host='127.0.0.1', port=5001, debug=False)
       └── Flask ready → open http://localhost:5001 in browser
 ```
 
-**Prerequisite:** `ollama serve` must be running and both `hf.co/CompendiumLabs/bge-base-en-v1.5-gguf` and `qwen2.5:7b-instruct` must be pulled before starting `server.py`.
+**Prerequisites:** `ollama serve` must be running and both `hf.co/CompendiumLabs/bge-base-en-v1.5-gguf` and `qwen2.5:7b-instruct` must be pulled. `MEPHISTO_PASSWORD` must be set.
 
 ---
 
@@ -1140,32 +1129,19 @@ This is a known partial mitigation — no prompt injection defense is complete �
 
 ---
 
-## 13. Known Limitations & Stubs
+## 13. Known Limitations
 
-### Unimplemented tools (stubs)
-- `build_opord` — stub in `tools.py`. The real OPORD builder is the `/opord` server route; the stub exists only to satisfy the `TOOL_MAP` signature and is never called in normal operation.
-
-**Fully implemented tools:**
+**Fully implemented tools (routed via agent):**
 - `rag_search` — doctrine retrieval + LLM synthesis
 - `mgrs_convert` — MGRS ↔ lat/lon two-way conversion
 - `distance_bearing` — haversine distance and initial bearing between two points
 - `grid_overlay` — structural breakdown of an MGRS grid string into its components
-- `generate_pace` — 4-tier PACE plan with fictional CEOI default and rule-based transport redundancy check (see §6 and §12)
-- OPORD Builder — five-paragraph OPORD with per-field doctrine annotation and DOCX/PDF export (lives in `server.py`, not `tools.py`)
-- Intel Fusion — multi-report ingestion with NATO admiralty ratings, LLM-driven assessment synthesis, and worst-case confidence scoring (lives in `tools.py` + three `/intel/*` routes in `server.py`; bypasses agent/router)
-- Order of Battle — CRUD unit tracker with friendly/threat classification and MGRS grids; four `/orbat/*` routes in `server.py`, `add_unit`/`update_unit`/`delete_unit` in `tools.py`, inline-edit UI in dashboard (bypasses agent/router)
 
-### MGRSError on geographically invalid grids (known open gap)
-`mgrs_convert()` and `distance_bearing()` call `mgrs.MGRS().toLatLon()` without wrapping the call in a `try/except`. The `mgrs` library raises `mgrs.core.MGRSError` for grid strings that are syntactically valid (correct format, passes the regex) but geographically invalid — e.g., a grid square that does not exist in the real UTM zone layout. This was diagnosed during development but has not yet been hardened with exception handling. A syntactically valid but geographically invalid grid will cause a 500 error from the `/query` endpoint.
-
-### Intel Fusion — no persistence across restarts
-`INGESTED_REPORTS` in `tools.py` is a plain module-level list. It accumulates reports for the lifetime of the server process but is wiped on every restart of `server.py`. There is no database or file backing. This is a deliberate design choice consistent with Mephisto's single-session, airgapped deployment model — persistent intel state would require a proper store (SQLite, file, etc.) and is out of scope. Analysts using Intel Fusion should complete a full ingest → fuse → export cycle within a single server session.
-
-### Order of Battle — no persistence across restarts
-`ORDER_OF_BATTLE` in `tools.py` is a plain module-level list pre-populated with 3 default units. Units added, edited, or deleted during a session are lost on server restart. Same deliberate design rationale as Intel Fusion — a proper store would be needed for cross-session persistence.
-
-### Code duplication
-`smart_chunk`, `is_header`, `load_db`, `save_db`, `retrieve`, and `add_chunk_to_database` exist in both `main.py` and `server.py`/`tools.py`. Changes to chunking logic or retrieval in the server path do not automatically apply to the CLI.
+**Fully implemented features (bypass agent/router):**
+- PACE Plan — 4-tier PACE with fictional CEOI default and rule-based redundancy check (`/pace/*` routes, `tools.py`)
+- OPORD Builder — five-paragraph OPORD with doctrine annotation and DOCX/PDF export (`/opord`, `/export/opord/*` routes, `server.py`)
+- Intel Fusion — multi-report ingestion with NATO admiralty ratings, LLM assessment synthesis, worst-case confidence scoring; persists across restarts (`/intel/*` routes + `tools.py`)
+- Order of Battle — CRUD unit tracker with friendly/threat classification and MGRS grids; persists across restarts (`/orbat/*` routes + `tools.py`)
 
 ### Synchronous LLM inference
 `POST /query` and `POST /opord` are both blocking calls. `/opord` makes up to 5 sequential LLM calls (one per paragraph), so response time is roughly 5× a single `/query` call. Flask's development server is single-threaded by default, so concurrent requests queue. Not an issue for solo local use but would require async handling (e.g., Gunicorn workers or asyncio) for any multi-user scenario.
@@ -1173,11 +1149,6 @@ This is a known partial mitigation — no prompt injection defense is complete �
 ### Temperature monitoring — macOS only shows N/A
 `/api/stats` reads `/sys/class/thermal/thermal_zone0/temp`, a Linux-specific path. On macOS the field is always `null`.
 
-### Hardcoded absolute paths
-`DB_FILE` and `FAISS_FILE` in `main.py` and `tools.py` are hardcoded to `/Users/hk/Bigproject/`. `server.py` uses `os.path.join(PROJECT_DIR, ...)` but `PROJECT_DIR` is also hardcoded. Moving the project directory requires updating these constants.
-
-### No authentication
-`server.py` binds to `0.0.0.0` (all network interfaces). Intended for local LAN or airgapped deployment only — anyone on the same network can reach the server.
 
 ### Deployment target
 Raspberry Pi (edge, low-power, airgapped). Every stack choice — quantized models via Ollama, FAISS, single-file HTML, Flask — was made with the constraint that it must run without internet and on minimal hardware.

@@ -8,7 +8,6 @@ venv/
 .venv/
 .DS_Store
 .claude/
-SECURITY.md
 venv312/
 audit.log
 state.json
