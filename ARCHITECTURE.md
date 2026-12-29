@@ -88,17 +88,17 @@
        ▼                          ▼
 ┌─────────────┐          ┌─────────────────────────────┐
 │  router.py  │          │         tools.py              │
-│  keyword    │          │  rag_search       (impl)     │
-│  matching   │          │  mgrs_convert     (impl)     │
-└─────────────┘          │  distance_bearing (impl)     │
-                         │  grid_overlay     (impl)     │
+│  keyword +  │          │  rag_search       (impl)     │
+│  coordinate │          │  mgrs_convert     (impl)     │
+│  matching   │          │  distance_bearing (impl)     │
+└─────────────┘          │  grid_overlay     (impl)     │
                          │  ingest_report    (impl)     │
                          │  fuse_reports     (impl)     │
                          │  add_unit         (impl)     │
                          │  update_unit      (impl)     │
                          │  delete_unit      (impl)     │
-                         │  generate_pace    (stub)     │
-                         │  build_opord      (stub)     │
+                         │  save/load_state  (impl)     │
+                         │  → state.json (units+reports)│
                          └──────────────┬───────────────┘
                                         │
                          ┌──────────────▼───────────────┐
@@ -123,7 +123,7 @@ Everything runs locally. No outbound network calls are made outside of Ollama on
 | `mephisto_dashboard.html` | Self-contained single-file SPA. All CSS, HTML, and JS inline. Served by Flask at `/`. |
 | `vector_db.json` | Persisted chunk metadata list — `[{text, source, section}, ...]`. Auto-generated. |
 | `vector_db.faiss` | Persisted FAISS flat index. Binary. Parallel to `vector_db.json` by position. Auto-generated. |
-| `state.json` | Persisted units and intel reports. Written atomically on every change; HMAC-verified on load. Auto-generated. |
+| `state.json` | Persisted units and intel reports. Written atomically (`os.replace`) with `0o600` permissions. Every field validated on load; a structurally invalid file exits rather than loading corrupt state. Auto-generated. |
 | `*.txt` | Doctrine source documents. Ingested on first run when no DB is found. |
 
 ---
@@ -1062,7 +1062,7 @@ python server.py
   │   └── imports tools.py
   │       ├── verify_hashes()  → refuse tampered database
   │       ├── load_db()  → reads vector_db.json into CHUNKS[], vector_db.faiss into INDEX
-  │       └── load_state()  → reads state.json (units + reports, HMAC-verified)
+  │       └── load_state()  → reads state.json (units + reports, field-validated)
   │
   ├── [module level] verify_ollama()  → refuse old Ollama or swapped model
   │
@@ -1144,7 +1144,7 @@ This is a known partial mitigation — no prompt injection defense is complete �
 - Order of Battle — CRUD unit tracker with friendly/threat classification and MGRS grids; persists across restarts (`/orbat/*` routes + `tools.py`)
 
 ### Synchronous LLM inference
-`POST /query` and `POST /opord` are both blocking calls. `/opord` makes up to 5 sequential LLM calls (one per paragraph), so response time is roughly 5× a single `/query` call. Flask's development server is single-threaded by default, so concurrent requests queue. Not an issue for solo local use but would require async handling (e.g., Gunicorn workers or asyncio) for any multi-user scenario.
+`POST /query` and `POST /opord` are both blocking calls. `/opord` makes up to 5 sequential LLM calls (one per paragraph), so response time is roughly 5× a single `/query` call. Flask's development server defaults to `threaded=True` (since Flask 1.0), so concurrent HTTP requests are handled in separate threads; `LLM_LOCK` serializes the actual Ollama calls so only one AI request runs at a time. Not an issue for solo local use but Gunicorn workers or asyncio would be needed for genuine multi-user throughput.
 
 ### Temperature monitoring — macOS only shows N/A
 `/api/stats` reads `/sys/class/thermal/thermal_zone0/temp`, a Linux-specific path. On macOS the field is always `null`.

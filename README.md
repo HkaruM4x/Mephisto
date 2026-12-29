@@ -98,7 +98,7 @@ Backs up the existing index, embeds only new files, and appends them — existin
 
 **Intel Fusion** — Ingests multiple intelligence reports, each tagged with a NATO Admiralty-scale reliability (A–F) and credibility (1–6) rating supplied by the analyst. A dedicated fuse step sends all reports to the LLM, which groups them into distinct assessments. Each assessment's confidence tag is computed deterministically by taking the worst-case reliability and credibility across its supporting reports — the model never infers a confidence level.
 
-**Order of Battle** — Maintains a live unit registry with full CRUD operations (add, update, delete). Units (callsign, classification, grid) and ingested intel reports are saved to `state.json` on every change and reloaded automatically on startup — no data is lost on restart. The dashboard displays the roster and allows adding/editing/removing entries via the `/orbat/*` API routes.
+**Order of Battle** — Maintains a live unit registry with full CRUD operations (add, update, delete). Units (callsign, classification, grid) and ingested intel reports are saved to `state.json` on every change and reloaded automatically on startup — no data is lost on restart. Every field is validated on load; a damaged or structurally invalid file causes the server to exit rather than load corrupt state. The dashboard displays the roster and allows adding/editing/removing entries via the `/orbat/*` API routes.
 
 ---
 
@@ -152,7 +152,7 @@ This prevents substring false-positives such as "platoon" matching "lat" or "mar
 
 - **Rule-based first, LLM only where it adds real value.** Routing is deterministic keyword matching. The PACE redundancy check is a Python comparison — the model only explains a conflict that the code already proved exists. The Intel Fusion confidence score is computed by deterministic worst-case logic, never inferred.
 - **Fail-soft throughout.** A failure in one OPORD paragraph doesn't take down the others. A failed LLM call in Intel Fusion falls back to treating each report as its own assessment rather than crashing. Each tool is independently contained.
-- **Persistent where it matters.** Order of Battle units and Intel Fusion reports survive server restarts. Both are written to `state.json` on every change and loaded back on startup, with HMAC integrity verification to refuse a tampered file.
+- **Persistent where it matters.** Order of Battle units and Intel Fusion reports survive server restarts. Both are written atomically to `state.json` (owner-read-only) on every change and loaded back on startup. Every field is validated on load — a structurally invalid file causes a clean exit rather than loading corrupt data.
 - **Centralized, swappable model config.** `LANGUAGE_MODEL` in `tools.py` is a single constant referenced everywhere. Swapping the chat model for edge deployment is a one-line change.
 
 ---
@@ -169,7 +169,7 @@ Mephisto/
 ├── *.txt                    # Doctrine source documents
 ├── vector_db.json           # Persisted text chunks (auto-generated)
 ├── vector_db.faiss          # Persisted FAISS index (auto-generated)
-├── state.json               # Persisted units + intel reports (auto-generated)
+├── state.json               # Persisted units + intel reports; validated on load (auto-generated)
 └── .gitignore
 ```
 

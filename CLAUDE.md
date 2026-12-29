@@ -7,7 +7,7 @@ A local RAG (Retrieval-Augmented Generation) chatbot that answers military tacti
 - **Embedding model:** `hf.co/CompendiumLabs/bge-base-en-v1.5-gguf` (768-dim, via Ollama)
 - **Language model:** `qwen2.5:7b-instruct` (via Ollama)
 - **Vector store:** FAISS `IndexFlatIP` with L2-normalized vectors (cosine similarity)
-- **Persistence:** `vector_db.json` (text chunks) + `vector_db.faiss` (index) + `state.json` (units + intel reports, HMAC-verified)
+- **Persistence:** `vector_db.json` (text chunks) + `vector_db.faiss` (index) + `state.json` (units + intel reports; written atomically, owner-only, every field validated on load)
 - **UI:** `mephisto_dashboard.html` — terminal-style tactical dashboard (black background, green text)
 - **Auth:** HTTP Basic auth; password from `MEPHISTO_PASSWORD` env var (server exits if missing/blank)
 
@@ -18,7 +18,7 @@ A local RAG (Retrieval-Augmented Generation) chatbot that answers military tacti
 - `tools.py` — tool implementations: `rag_search`, `mgrs_convert`, `distance_bearing`, `grid_overlay`; loads the vector DB and saved state on import
 - `mephisto_dashboard.html` — standalone tactical terminal dashboard; 6 module menu, color themes, radar/waveform visuals
 - `vector_db.json` / `vector_db.faiss` — persisted vector DB (auto-generated, do not hand-edit)
-- `state.json` — persisted units and intel reports (auto-generated)
+- `state.json` — persisted units and intel reports; validated on load (auto-generated)
 - `*.txt` — doctrine source documents ingested on first run
 
 ## How it works

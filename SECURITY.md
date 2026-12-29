@@ -1,7 +1,9 @@
 # Security Audit — Mephisto
 **Date:** 2026-12-21 (updated 2026-12-28)
 **Scope:** `server.py`, `tools.py`, `agent.py`, `router.py`, `mephisto_dashboard.html`
-**Status:** 20 of 25 findings fixed; 5 open
+**Status:** 24 of 25 fixed; 1 known limitation (S16)
+
+> The findings below describe the code **as originally audited**. Each fixed entry notes what was changed.
 
 ---
 
@@ -13,19 +15,19 @@
 | S2 | CRITICAL | Server bound to 0.0.0.0 | ✅ Fixed — bound to 127.0.0.1 |
 | S3 | HIGH | `innerHTML` renders unsanitized user/LLM/document data | ✅ Fixed — `esc()` on all inserted values; plain-text output uses `textContent` |
 | S4 | HIGH | `rag_search` puts doctrine chunks in the system prompt | ✅ Fixed — chunks moved to user message inside random-tag `wrap_untrusted()` |
-| S5 | MEDIUM | In-memory-only state — no persistence, no integrity | ✅ Fixed — `state.json` with HMAC integrity check; units and reports survive restarts |
-| S6 | MEDIUM | No rate limiting on LLM-backed endpoints | ✅ Fixed — `LLM_LOCK` blocks concurrent LLM calls (429); 64 KB body limit (413) |
+| S5 | MEDIUM | In-memory-only state — no persistence, no integrity | ✅ Fixed — `state.json` written atomically (`0o600`); every field validated on load; units and reports survive restarts |
+| S6 | MEDIUM | No rate limiting on LLM-backed endpoints | ✅ Fixed — `LLM_LOCK` serializes all Ollama calls (429 if busy); 64 KB body limit (413) |
 | S7 | MEDIUM | `update_unit` skips classification validation | ✅ Fixed — shared `clean_classification()` for add and update |
-| S8 | MEDIUM | Bare `except:` blocks silently swallow errors | Open |
-| S9 | LOW | Hardcoded absolute paths leak username in errors | Open |
+| S8 | MEDIUM | Bare `except:` blocks silently swallow errors | ✅ Fixed — `stats()` uses `except (OSError, ValueError):`; export cleanup uses `except OSError:`; `except Exception:` around Ollama calls is intentional fallback, not a bare swallow |
+| S9 | LOW | Hardcoded absolute paths leak username in errors | ✅ Fixed — all paths derived from `os.path.dirname(os.path.abspath(__file__))` in both `server.py` and `tools.py` |
 | S10 | LOW | MGRS decode has no try/except — malformed input returns 500 | ✅ Fixed — `MGRSError` caught and returned as a user-facing error message |
 | S11 | INFO | `main.py` is effectively dead code | ✅ Fixed — removed |
-| S12 | INFO | No `requirements.txt` | Partial — file exists; pin versions and run `pip-audit` |
+| S12 | INFO | No `requirements.txt` | ✅ Fixed — `requirements.txt` with pinned versions, Python 3.12, `pip-audit` run. Accepted risk: CVE-2026-137940 (Pillow `ImageMath`, not used by this project, no fix released) |
 | S13 | MEDIUM | FAISS index and chunk file have no integrity check | ✅ Fixed — SHA-256 hashes stored in `db_hashes.json`; verified on every load |
-| S14 | MEDIUM | Ollama version and model files not verified | ✅ Fixed — `ollama_check.py` verifies version ≥ 0.18 and model digest on startup |
+| S14 | MEDIUM | Ollama version and model files not verified | ✅ Fixed — `ollama_check.py` verifies version ≥ 0.35.0 (CVE-2026-103663) and model digest on startup |
 | S15 | MEDIUM | No audit log | ✅ Fixed — `audit.log` records method, path, status code for every request |
-| S16 | MEDIUM | Intel Fusion can be fooled by fake reports that agree with each other | Open |
-| S17 | INFO | No automated red-team tests | ✅ Fixed — `redteam.py` covers all fixed findings |
+| S16 | MEDIUM | Intel Fusion can be fooled by fake reports that agree with each other | Known limitation — see §S16 below |
+| S17 | INFO | No automated red-team tests | ✅ Fixed — `redteam.py` covers all fixed findings. S3 (XSS prevention) still requires a manual browser check; automated tests cannot render HTML |
 | S18 | LOW | RAG answers questions outside loaded doctrine | ✅ Fixed — `MIN_SCORE` threshold refuses off-topic queries with "Not covered" |
 | S19 | MEDIUM | Order of Battle grid never validated on add or update | ✅ Fixed — `clean_grid()` checks it with the mgrs library; found in manual testing |
 | S20 | MEDIUM | Markup in PDF/DOCX export rendered as HTML | ✅ Fixed — `escape()` applied to all text; `_strip_controls()` removes control chars |
@@ -230,15 +232,10 @@ No dependency file exists in the project. This means:
 
 ---
 
-## Remediation Priority
+## S16 — Known Limitation: Intel Fusion source independence
 
-1. **S2** — Change `host` to `127.0.0.1` (one line, immediate)
-2. **S1** — Add authentication (API key middleware or token check)
-3. **S3** — Sanitize `innerHTML` with DOMPurify or switch to `textContent`
-4. **S4** — Apply `wrap_untrusted()` in `rag_search`
-5. **S7** — Add classification check in `update_unit`
-6. **S10** — Wrap MGRS decode in try/except
-7. **S6** — Add rate limiting with `flask-limiter`
-8. **S8** — Replace bare `except:` with specific types
-9. **S9** — Replace hardcoded paths with `Path(__file__).parent`
-10. **S12** — Generate and commit `requirements.txt`
+Intel Fusion uses worst-case NATO admiralty scoring across supporting reports: faked or low-quality reports can only drag a confidence rating down, never raise it. An attacker who injects reports cannot manufacture a high-confidence assessment.
+
+However, the system has no way to detect whether multiple reports describing the same event are genuinely independent. A single source that submits the same observation twice under two different report IDs will cause the LLM to treat it as corroboration and may produce an assessment that overstates certainty. The confidence score reflects the analyst-assigned ratings, not actual source independence.
+
+This is an inherent limitation of the current design (no source-identity tracking) rather than an exploitable vulnerability. Mitigations would require analyst-level controls (source registry, deduplication) outside the scope of this codebase.
