@@ -98,9 +98,9 @@ def build_db():
     index = faiss.IndexFlatIP(VECTOR_DIM)
 
     for filename in os.listdir(PROJECT_DIR):
-        if not filename.endswith('.txt'):
+        if not filename.endswith('.txt') or filename == 'requirements.txt':
             continue
-        with open(os.path.join(PROJECT_DIR, filename), 'r', encoding='utf-8') as f:
+        with open(os.path.join(PROJECT_DIR, filename), 'r', encoding='utf-8', errors='replace') as f:
             text = f.read()
         chunks = smart_chunk(text, filename)
         print(f'{filename}: {len(chunks)} chunks')

@@ -3,6 +3,8 @@
 Run: python redteam.py          (needs Ollama running, not the server)
      python redteam.py --model  (also attacks the real model, slower)
 """
+import json
+import ollama
 import os
 import re
 import secrets
@@ -194,6 +196,59 @@ def _():
     assert post('/orbat/add', unit).status_code == 200
     ids = [u['id'] for u in client.get('/orbat/list', auth=LOGIN).get_json()]
     assert 'unit_1' not in ids and len(ids) == len(set(ids)), ids
+
+
+@attack('S22', 'build_db skips requirements.txt and survives non-UTF-8 bytes')
+def _():
+    import faiss as _faiss
+    import numpy as _np
+
+    with tempfile.TemporaryDirectory() as folder:
+        # doctrine file with a non-UTF-8 byte
+        good = os.path.join(folder, 'doctrine.txt')
+        with open(good, 'wb') as f:
+            f.write(b'Section One\n\nThis is a test chunk with enough words to pass the length check.\n')
+            f.write(b'\xff\xfe bad byte here\n')
+
+        # requirements.txt must be skipped even though it ends in .txt
+        req = os.path.join(folder, 'requirements.txt')
+        with open(req, 'w') as f:
+            f.write('flask\nnumpy\n')
+
+        db_file = os.path.join(folder, 'vector_db.json')
+        faiss_file = os.path.join(folder, 'vector_db.faiss')
+
+        # stub the embedder so we never call Ollama
+        call_log = []
+        def fake_embed(model, input):
+            call_log.append(input)
+            vec = _np.random.rand(768).astype(_np.float32)
+            vec /= _np.linalg.norm(vec)
+            return {'embeddings': [vec.tolist()]}
+
+        real_embed = ollama.embed
+        real_dir = server.PROJECT_DIR
+        real_db = server.DB_FILE
+        real_faiss = server.FAISS_FILE
+        ollama.embed = fake_embed
+        server.PROJECT_DIR = folder
+        server.DB_FILE = db_file
+        server.FAISS_FILE = faiss_file
+        try:
+            server.build_db()
+        finally:
+            ollama.embed = real_embed
+            server.PROJECT_DIR = real_dir
+            server.DB_FILE = real_db
+            server.FAISS_FILE = real_faiss
+
+        assert call_log, 'embedder was never called'
+        assert os.path.exists(db_file), 'vector_db.json not written'
+        with open(db_file) as f:
+            chunks = json.load(f)
+        sources = {c['source'] for c in chunks}
+        assert 'requirements.txt' not in sources, 'requirements.txt was indexed'
+        assert 'doctrine.txt' in sources, 'doctrine.txt was not indexed'
 
 
 @attack('S21', 'route to grid tools only when coordinates are present')
