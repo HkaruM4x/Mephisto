@@ -198,6 +198,44 @@ def _():
     assert 'unit_1' not in ids and len(ids) == len(set(ids)), ids
 
 
+@attack('S25', 'wrong input types return 400 not 500')
+def _():
+    # body is not an object
+    for path in ['/query', '/opord', '/orbat/add', '/intel/ingest', '/pace/check']:
+        for bad_body in [b'[]', b'"hello"', b'42', b'null']:
+            r = client.post(path, data=bad_body,
+                            content_type='application/json', auth=LOGIN)
+            assert r.status_code == 400, f'{path} accepted non-object body {bad_body}'
+
+    # wrong type for a string field
+    assert post('/query', {'query': 123}).status_code == 400
+    assert post('/intel/ingest', {'text': [], 'reliability': 'A', 'credibility': '1'}).status_code == 400
+    assert post('/orbat/add', {'callsign': 99, 'classification': 'friendly', 'grid': GOOD_GRID}).status_code == 400
+
+    # /orbat/update rejects non-string callsign
+    assert post(f'/orbat/update/{tools.ORDER_OF_BATTLE[0]["id"]}', {'callsign': 99}).status_code == 400
+
+    # nested PACE tier must be a dict; tier field must be a string
+    assert post('/pace/check', {'primary': 'FM Radio'}).status_code == 400
+    assert post('/pace/check', {'primary': {'transport': 42}}).status_code == 400
+
+    # nested OPORD export fields must be objects with string values
+    bad_opord = {'mission': 'not a dict'}
+    assert post('/export/opord/docx', bad_opord).status_code == 400
+    assert post('/export/opord/pdf',  bad_opord).status_code == 400
+    bad_opord2 = {'mission': {'analyst_text': 123}}
+    assert post('/export/opord/docx', bad_opord2).status_code == 400
+    assert post('/export/opord/pdf',  bad_opord2).status_code == 400
+
+    # control chars in DOCX export must not cause a 500
+    ctrl_entry = {'analyst_text': 'test\x01\x02 data', 'doctrine_notes': ''}
+    r = post('/export/opord/docx', {'mission': ctrl_entry})
+    assert r.status_code == 200, f'DOCX export failed with control chars: {r.status_code}'
+
+    # opord route: wrong type for a paragraph field
+    assert post('/opord', {'mission': 123}).status_code == 400
+
+
 @attack('S24', 'cross-site POSTs are blocked, same-host and no-Origin are allowed')
 def _():
     def xpost(path, origin=None):

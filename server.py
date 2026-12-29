@@ -213,6 +213,42 @@ def stats():
 
 
 
+# S25: input-validation helpers ──────────────────────────────────────────────
+
+def _get_json_object():
+    """Return (data, err). err is a 400 response if the body isn't a JSON object."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, (jsonify({'error': 'request body must be a JSON object'}), 400)
+    return data, None
+
+
+_CTRL_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+
+
+def _strip_controls(text: str) -> str:
+    """Remove ASCII control chars (except \\t \\n \\r) that break XML-based exporters."""
+    return _CTRL_RE.sub('', text)
+
+
+def _str(data: dict, key: str, default: str = '') -> str:
+    """Return data[key] if a str, or default if key absent; raise ValueError if wrong type."""
+    val = data.get(key, default)
+    if not isinstance(val, str):
+        raise ValueError(f'"{key}" must be a string')
+    return val
+
+
+def _opt_str(data: dict, key: str):
+    """Return data[key] if present and a str, None if absent, ValueError if wrong type."""
+    if key not in data:
+        return None
+    val = data[key]
+    if not isinstance(val, str):
+        raise ValueError(f'"{key}" must be a string')
+    return val
+
+
 @app.route('/')
 def index():
     return send_file(os.path.join(PROJECT_DIR, 'mephisto_dashboard.html'))
@@ -221,8 +257,12 @@ def index():
 @app.route('/query', methods=['POST'])
 @one_at_a_time
 def query():
-    data = request.get_json(silent=True) or {}
-    q = data.get('query', '').strip()
+    data, err = _get_json_object()
+    if err: return err
+    try:
+        q = _str(data, 'query').strip()
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     if not q:
         return jsonify({'error': 'empty query'}), 400
     result = run_mephisto(q)
@@ -265,14 +305,18 @@ def _build_opord_field(field_name, analyst_text):
 
 def _parse_opord_body(data):
     """Extract and validate the 5 OPORD fields from a request JSON body."""
-    return {f: data.get(f, '') for f in OPORD_FIELDS}
+    return {f: _str(data, f) for f in OPORD_FIELDS}
 
 
 @app.route('/opord', methods=['POST'])
 @one_at_a_time
 def opord():
-    data = request.get_json(silent=True) or {}
-    fields = _parse_opord_body(data)
+    data, err = _get_json_object()
+    if err: return err
+    try:
+        fields = _parse_opord_body(data)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     result = {f: _build_opord_field(f, fields[f]) for f in OPORD_FIELDS}
     return jsonify(result)
 
@@ -282,16 +326,21 @@ def export_opord_docx():
     from docx import Document
     from docx.shared import Pt
 
-    data = request.get_json(silent=True) or {}
-    fields = _parse_opord_body(data)
+    data, err = _get_json_object()
+    if err: return err
 
     doc = Document()
     doc.add_heading('OPERATIONS ORDER', 0)
 
     for field in OPORD_FIELDS:
         entry = data.get(field, {})
-        analyst_text = entry.get('analyst_text', '') if isinstance(entry, dict) else str(entry)
-        doctrine_notes = entry.get('doctrine_notes', '') if isinstance(entry, dict) else ''
+        if not isinstance(entry, dict):
+            return jsonify({'error': f'"{field}" must be an object'}), 400
+        try:
+            analyst_text = _strip_controls(_str(entry, 'analyst_text'))
+            doctrine_notes = _strip_controls(_str(entry, 'doctrine_notes'))
+        except ValueError as e:
+            return jsonify({'error': str(e)}), 400
 
         doc.add_heading(field.upper().replace('_', ' '), level=1)
 
@@ -328,8 +377,22 @@ def export_opord_pdf():
     from reportlab.lib import colors
     from xml.sax.saxutils import escape
 
-    data = request.get_json(silent=True) or {}
-    fields = _parse_opord_body(data)
+    data, err = _get_json_object()
+    if err: return err
+
+    # Validate all nested entries before building the PDF
+    entries = {}
+    for field in OPORD_FIELDS:
+        entry = data.get(field, {})
+        if not isinstance(entry, dict):
+            return jsonify({'error': f'"{field}" must be an object'}), 400
+        try:
+            entries[field] = (
+                _strip_controls(_str(entry, 'analyst_text')),
+                _strip_controls(_str(entry, 'doctrine_notes')),
+            )
+        except ValueError as e:
+            return jsonify({'error': str(e)}), 400
 
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix='.pdf')
     tmp.close()
@@ -347,9 +410,7 @@ def export_opord_pdf():
     story = [Paragraph('OPERATIONS ORDER', heading0)]
 
     for field in OPORD_FIELDS:
-        entry = data.get(field, {})
-        analyst_text = entry.get('analyst_text', '') if isinstance(entry, dict) else str(entry)
-        doctrine_notes = entry.get('doctrine_notes', '') if isinstance(entry, dict) else ''
+        analyst_text, doctrine_notes = entries[field]
 
         story.append(Paragraph(field.upper().replace('_', ' '), heading1))
         story.append(Paragraph(escape(analyst_text) or '(not provided)', body))
@@ -377,16 +438,18 @@ def orbat_list():
 
 @app.route('/orbat/add', methods=['POST'])
 def orbat_add():
-    data = request.get_json(silent=True) or {}
-    callsign = data.get('callsign', '').strip()
-    classification = data.get('classification', '').strip().lower()
-    grid = data.get('grid', '').strip()
-
+    data, err = _get_json_object()
+    if err: return err
+    try:
+        callsign = _str(data, 'callsign').strip()
+        classification = _str(data, 'classification').strip().lower()
+        grid = _str(data, 'grid').strip()
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     if not callsign:
         return jsonify({'error': 'callsign required'}), 400
     if not grid:
         return jsonify({'error': 'grid required'}), 400
-
     try:
         unit = add_unit(callsign, classification, grid)
     except ValueError as e:
@@ -395,14 +458,16 @@ def orbat_add():
 
 @app.route('/orbat/update/<unit_id>', methods=['POST'])
 def orbat_update(unit_id):
-    data = request.get_json(silent=True) or {}
+    data, err = _get_json_object()
+    if err: return err
     try:
-        result = update_unit(
-            unit_id,
-            callsign=data.get('callsign'),
-            classification=data.get('classification'),
-            grid=data.get('grid'),
-        )
+        callsign = _opt_str(data, 'callsign')
+        classification = _opt_str(data, 'classification')
+        grid = _opt_str(data, 'grid')
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    try:
+        result = update_unit(unit_id, callsign=callsign, classification=classification, grid=grid)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     if result is None:
@@ -422,18 +487,20 @@ VALID_CREDIBILITY = set('123456')
 
 @app.route('/intel/ingest', methods=['POST'])
 def intel_ingest():
-    data = request.get_json(silent=True) or {}
-    text = data.get('text', '').strip()
-    reliability = data.get('reliability', '').strip().upper()
-    credibility = data.get('credibility', '').strip()
-
+    data, err = _get_json_object()
+    if err: return err
+    try:
+        text = _str(data, 'text').strip()
+        reliability = _str(data, 'reliability').strip().upper()
+        credibility = _str(data, 'credibility').strip()
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     if not text:
         return jsonify({'error': 'empty report text'}), 400
     if reliability not in VALID_RELIABILITY:
         return jsonify({'error': f'reliability must be one of A-F, got "{reliability}"'}), 400
     if credibility not in VALID_CREDIBILITY:
         return jsonify({'error': f'credibility must be one of 1-6, got "{credibility}"'}), 400
-
     result = ingest_report(text, reliability, credibility)
     return jsonify(result)
 
@@ -463,7 +530,14 @@ def pace_defaults():
 @app.route('/pace/check', methods=['POST'])
 @one_at_a_time
 def pace_check():
-    data = request.get_json(silent=True) or {}
+    data, err = _get_json_object()
+    if err: return err
+    for tier, val in data.items():
+        if not isinstance(val, dict):
+            return jsonify({'error': f'tier "{tier}" must be an object'}), 400
+        for field in ('transport', 'method', 'freq', 'callsign'):
+            if field in val and not isinstance(val[field], str):
+                return jsonify({'error': f'"{tier}.{field}" must be a string'}), 400
     assessment = check_pace_redundancy(data)
     return jsonify({'assessment': assessment})
 
