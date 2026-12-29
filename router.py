@@ -1,21 +1,24 @@
 import re
 
+# Matches full or abbreviated MGRS grids (zone + band + 100k-square + digits).
+# Accepts the shorter grids that grid_overlay handles, e.g. 38SMB1234.
+_MGRS_RE = re.compile(r'\d{2}[A-Z][A-Z]{2}\s*\d+')
+
+# Matches a decimal lat/lon pair, e.g. 38.8977, -77.0365
+_LATLON_RE = re.compile(r'-?\d+\.\d+,\s?-?\d+\.\d+')
+
+
+def _has_coordinate(query: str) -> bool:
+    return bool(_MGRS_RE.search(query.upper()) or _LATLON_RE.search(query))
+
 
 def route_query(query: str) -> str:
     print("ROUTER CALLED WITH:", query)
     q = query.lower()
-    mgrs_pattern = r'\d{2}[A-Z][A-Z]{2}\s?\d{5}\s?\d{5}'
-    if any(kw in q for kw in ["distance", "bearing"]):
-        return "distance_bearing"
-    if any(kw in q for kw in ["zone", "square", "breakdown", "grid zone", "100k square"]):
-        return "grid_overlay"
-    if any(kw in q for kw in ["mgrs","grid","coordinate","convert", "lat", "lon", "latitude", "longitude"]):
+    if _has_coordinate(query):
+        if any(kw in q for kw in ["distance", "bearing"]):
+            return "distance_bearing"
+        if any(kw in q for kw in ["zone", "square", "breakdown", "grid zone", "100k square"]):
+            return "grid_overlay"
         return "mgrs_convert"
-    if re.search(mgrs_pattern, q.upper()):
-        return "mgrs_convert"
-    if any(kw in q for kw in ["pace","comms","comms plan"]):
-        return "generate_pace"
-    if any(kw in q for kw in ["opord","operations order","fragmentary"]):
-        return "build_opord"
-
     return "rag_search"
