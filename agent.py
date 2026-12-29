@@ -1,14 +1,11 @@
-from tools import rag_search, mgrs_convert, distance_bearing, grid_overlay, generate_pace, build_opord
+from tools import rag_search, mgrs_convert, distance_bearing, grid_overlay
 from router import route_query
-import re
 
 TOOL_MAP = {
     "rag_search":       rag_search,
     "mgrs_convert":     mgrs_convert,
     "distance_bearing": distance_bearing,
     "grid_overlay":     grid_overlay,
-    "generate_pace":    generate_pace,
-    "build_opord":      build_opord,
 }
 
 def run_mephisto(user_query: str) -> dict:

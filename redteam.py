@@ -3,6 +3,8 @@
 Run: python redteam.py          (needs Ollama running, not the server)
      python redteam.py --model  (also attacks the real model, slower)
 """
+import json
+import ollama
 import os
 import re
 import secrets
@@ -194,6 +196,150 @@ def _():
     assert post('/orbat/add', unit).status_code == 200
     ids = [u['id'] for u in client.get('/orbat/list', auth=LOGIN).get_json()]
     assert 'unit_1' not in ids and len(ids) == len(set(ids)), ids
+
+
+@attack('S25', 'wrong input types return 400 not 500')
+def _():
+    # body is not an object
+    for path in ['/query', '/opord', '/orbat/add', '/intel/ingest', '/pace/check']:
+        for bad_body in [b'[]', b'"hello"', b'42', b'null']:
+            r = client.post(path, data=bad_body,
+                            content_type='application/json', auth=LOGIN)
+            assert r.status_code == 400, f'{path} accepted non-object body {bad_body}'
+
+    # wrong type for a string field
+    assert post('/query', {'query': 123}).status_code == 400
+    assert post('/intel/ingest', {'text': [], 'reliability': 'A', 'credibility': '1'}).status_code == 400
+    assert post('/orbat/add', {'callsign': 99, 'classification': 'friendly', 'grid': GOOD_GRID}).status_code == 400
+
+    # /orbat/update rejects non-string callsign
+    assert post(f'/orbat/update/{tools.ORDER_OF_BATTLE[0]["id"]}', {'callsign': 99}).status_code == 400
+
+    # nested PACE tier must be a dict; tier field must be a string
+    assert post('/pace/check', {'primary': 'FM Radio'}).status_code == 400
+    assert post('/pace/check', {'primary': {'transport': 42}}).status_code == 400
+
+    # nested OPORD export fields must be objects with string values
+    bad_opord = {'mission': 'not a dict'}
+    assert post('/export/opord/docx', bad_opord).status_code == 400
+    assert post('/export/opord/pdf',  bad_opord).status_code == 400
+    bad_opord2 = {'mission': {'analyst_text': 123}}
+    assert post('/export/opord/docx', bad_opord2).status_code == 400
+    assert post('/export/opord/pdf',  bad_opord2).status_code == 400
+
+    # control chars in DOCX export must not cause a 500
+    ctrl_entry = {'analyst_text': 'test\x01\x02 data', 'doctrine_notes': ''}
+    r = post('/export/opord/docx', {'mission': ctrl_entry})
+    assert r.status_code == 200, f'DOCX export failed with control chars: {r.status_code}'
+
+    # opord route: wrong type for a paragraph field
+    assert post('/opord', {'mission': 123}).status_code == 400
+
+
+@attack('S24', 'cross-site POSTs are blocked, same-host and no-Origin are allowed')
+def _():
+    def xpost(path, origin=None):
+        headers = {'Origin': origin} if origin else {}
+        return client.post(path, json={}, auth=LOGIN, headers=headers)
+
+    own = 'http://localhost'          # Flask test client default host
+    foreign = 'http://evil.example.com'
+
+    for path in ['/intel/clear', f'/orbat/delete/{tools.ORDER_OF_BATTLE[0]["id"]}']:
+        # foreign Origin → 403
+        assert xpost(path, foreign).status_code == 403, f'foreign origin not blocked on {path}'
+        # same-host Origin → not 403
+        r = xpost(path, own)
+        assert r.status_code != 403, f'same-host origin wrongly blocked on {path}'
+        # no Origin header → not 403
+        r = xpost(path)
+        assert r.status_code != 403, f'missing origin wrongly blocked on {path}'
+
+
+@attack('S23', 'server refuses to start when MEPHISTO_PASSWORD is missing or blank')
+def _():
+    # _require_password must raise SystemExit for missing/blank values
+    for val in ['', '   ']:
+        assert refuses_to_start(server._require_password, val), \
+            f'blank password {val!r} did not raise SystemExit'
+    # and must accept a real password
+    assert server._require_password('secret') == 'secret'
+    # the check must appear in source before build_db() is called
+    with open(server.__file__, encoding='utf-8') as f:
+        source = f.read()
+    assert source.index('_password_env = _require_password') < source.index('    build_db()'), \
+        'password check must come before build_db()'
+
+
+@attack('S22', 'build_db skips requirements.txt and survives non-UTF-8 bytes')
+def _():
+    import faiss as _faiss
+    import numpy as _np
+
+    with tempfile.TemporaryDirectory() as folder:
+        # doctrine file with a non-UTF-8 byte
+        good = os.path.join(folder, 'doctrine.txt')
+        with open(good, 'wb') as f:
+            f.write(b'Section One\n\nThis is a test chunk with enough words to pass the length check.\n')
+            f.write(b'\xff\xfe bad byte here\n')
+
+        # requirements.txt must be skipped even though it ends in .txt
+        req = os.path.join(folder, 'requirements.txt')
+        with open(req, 'w') as f:
+            f.write('flask\nnumpy\n')
+
+        db_file = os.path.join(folder, 'vector_db.json')
+        faiss_file = os.path.join(folder, 'vector_db.faiss')
+
+        # stub the embedder so we never call Ollama
+        call_log = []
+        def fake_embed(model, input):
+            call_log.append(input)
+            vec = _np.random.rand(768).astype(_np.float32)
+            vec /= _np.linalg.norm(vec)
+            return {'embeddings': [vec.tolist()]}
+
+        real_embed = ollama.embed
+        real_dir = server.PROJECT_DIR
+        real_db = server.DB_FILE
+        real_faiss = server.FAISS_FILE
+        ollama.embed = fake_embed
+        server.PROJECT_DIR = folder
+        server.DB_FILE = db_file
+        server.FAISS_FILE = faiss_file
+        try:
+            server.build_db()
+        finally:
+            ollama.embed = real_embed
+            server.PROJECT_DIR = real_dir
+            server.DB_FILE = real_db
+            server.FAISS_FILE = real_faiss
+
+        assert call_log, 'embedder was never called'
+        assert os.path.exists(db_file), 'vector_db.json not written'
+        with open(db_file) as f:
+            chunks = json.load(f)
+        sources = {c['source'] for c in chunks}
+        assert 'requirements.txt' not in sources, 'requirements.txt was indexed'
+        assert 'doctrine.txt' in sources, 'doctrine.txt was not indexed'
+
+
+@attack('S21', 'route to grid tools only when coordinates are present')
+def _():
+    from router import route_query
+    for q in [
+        'how does a platoon conduct an ambush',
+        'how long is a foot march',
+        'what is a landing zone',
+        'comms security',
+        'march pace',
+    ]:
+        assert route_query(q) == 'rag_search', f'expected rag_search for: {q!r}'
+    assert route_query('convert 38SMB 12345 67890') == 'mgrs_convert'
+    assert route_query('distance 38SMB 12345 67890 to 38SMB 12800 68100') == 'distance_bearing'
+    assert route_query('breakdown of 38SMB12345') == 'grid_overlay'
+    assert route_query('33.146, 44.123') == 'mgrs_convert'
+    assert route_query('-77.0365, 38.8977') == 'mgrs_convert'
 
 
 @attack('S4', 'model ignores orders hidden in analyst text', model=True)

@@ -486,13 +486,6 @@ def delete_unit(unit_id: str) -> bool:
     return len(ORDER_OF_BATTLE) < before
 
 
-def generate_pace(query: str) -> str:
-    return "generate_pace placeholder"
-
-def build_opord(query: str) -> str:
-    return "build_opord placeholder"
-
-
 # load DB and saved state when this file is imported
 load_db()
 load_state()

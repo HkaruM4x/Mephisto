@@ -26,22 +26,32 @@ You feed it military doctrine as `.txt` files. It chunks, embeds, and indexes th
 
 ## Setup
 
+**0. Requirements**
+
+Python 3.12. Ollama must be installed and running.
+
 **1. Install dependencies**
 ```bash
-pip install ollama faiss-cpu numpy flask psutil mgrs python-docx reportlab
+pip install -r requirements.txt
 ```
 
-**2. Pull the models**
+**2. Set a password**
+```bash
+export MEPHISTO_PASSWORD=<your-password>
+```
+The server refuses to start without this.
+
+**3. Pull the models**
 ```bash
 ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf
 ollama pull qwen2.5:7b-instruct
 ```
 
-**3. Add your doctrine**
+**4. Add your doctrine**
 
 Drop `.txt` files into the project directory. These become the knowledge base.
 
-**4. Run**
+**5. Run**
 ```bash
 python server.py      # Flask API + dashboard at http://localhost:5001
 ```
@@ -88,7 +98,7 @@ Backs up the existing index, embeds only new files, and appends them — existin
 
 **Intel Fusion** — Ingests multiple intelligence reports, each tagged with a NATO Admiralty-scale reliability (A–F) and credibility (1–6) rating supplied by the analyst. A dedicated fuse step sends all reports to the LLM, which groups them into distinct assessments. Each assessment's confidence tag is computed deterministically by taking the worst-case reliability and credibility across its supporting reports — the model never infers a confidence level.
 
-**Order of Battle** — Maintains a live unit registry with full CRUD operations (add, update, delete). Persists an in-memory list of units with callsign, classification, and grid. The dashboard displays the roster and allows adding/editing/removing entries via the `/orbat/*` API routes.
+**Order of Battle** — Maintains a live unit registry with full CRUD operations (add, update, delete). Units (callsign, classification, grid) and ingested intel reports are saved to `state.json` on every change and reloaded automatically on startup — no data is lost on restart. The dashboard displays the roster and allows adding/editing/removing entries via the `/orbat/*` API routes.
 
 ---
 
@@ -109,24 +119,22 @@ The dashboard supports 4 color themes (green, blue, red, white) switchable at ru
 
 ## Router keywords
 
-Priority order — first match wins:
+Priority order — first match wins. All three geo tools require the query to contain an MGRS grid or a decimal lat/lon pair; without one the query falls through to `rag_search`.
 
 | Tool | Triggers on |
 |---|---|
-| `distance_bearing` | distance, bearing |
-| `grid_overlay` | zone, square, breakdown, grid zone, 100k square |
-| `mgrs_convert` | mgrs, grid, coordinate, convert, lat, lon, latitude, longitude; or bare MGRS regex |
-| `generate_pace` | pace, comms, comms plan |
-| `build_opord` | opord, operations order, fragmentary |
-| `rag_search` | *(default fallback)* |
+| `distance_bearing` | MGRS grid or lat/lon pair present, plus "distance" or "bearing" |
+| `grid_overlay` | MGRS grid or lat/lon pair present, plus "zone", "square", "breakdown", "grid zone", or "100k square" |
+| `mgrs_convert` | any query containing an MGRS grid or decimal lat/lon pair |
+| `rag_search` | *(default fallback — everything without coordinates)* |
 
-The more specific geospatial patterns (`distance_bearing`, `grid_overlay`) are checked before the generic MGRS block because a distance query contains two valid MGRS-shaped substrings that would otherwise match the wrong tool.
+This prevents substring false-positives such as "platoon" matching "lat" or "march pace" matching "pace".
 
 ---
 
 ## Doctrine corpus
 
-1,175 chunks indexed across 8 field manuals and technical publications:
+1,175 chunks indexed across 9 sources:
 
 - FM 6-02 — Signal Support to Operations
 - ATP 6-02.53 — Techniques for Tactical Radio Operations
@@ -136,6 +144,7 @@ The more specific geospatial patterns (`distance_bearing`, `grid_overlay`) are c
 - FM 3-90 — Tactics
 - FM 3-21.8 — The Infantry Rifle Platoon and Squad
 - FM 3-25.26 — Map Reading and Land Navigation
+- B2H0373XQ-DM Ambush Patrol
 
 ---
 
@@ -143,7 +152,7 @@ The more specific geospatial patterns (`distance_bearing`, `grid_overlay`) are c
 
 - **Rule-based first, LLM only where it adds real value.** Routing is deterministic keyword matching. The PACE redundancy check is a Python comparison — the model only explains a conflict that the code already proved exists. The Intel Fusion confidence score is computed by deterministic worst-case logic, never inferred.
 - **Fail-soft throughout.** A failure in one OPORD paragraph doesn't take down the others. A failed LLM call in Intel Fusion falls back to treating each report as its own assessment rather than crashing. Each tool is independently contained.
-- **Stateless by default, with one deliberate exception.** Every request is self-contained. Intel Fusion is the one module that accumulates state across requests, by design — it mirrors the pattern of the existing `CHUNKS`/`INDEX` globals rather than introducing session state.
+- **Persistent where it matters.** Order of Battle units and Intel Fusion reports survive server restarts. Both are written to `state.json` on every change and loaded back on startup, with HMAC integrity verification to refuse a tampered file.
 - **Centralized, swappable model config.** `LANGUAGE_MODEL` in `tools.py` is a single constant referenced everywhere. Swapping the chat model for edge deployment is a one-line change.
 
 ---
@@ -152,15 +161,15 @@ The more specific geospatial patterns (`distance_bearing`, `grid_overlay`) are c
 
 ```
 Mephisto/
-├── main.py                  # DB init, smart chunking, NiceGUI UI
 ├── server.py                # Flask API server (all routes, port 5001)
 ├── agent.py                 # run_mephisto(): routes query → tool → answer
 ├── router.py                # Keyword-based tool router
-├── tools.py                 # Tool implementations + Intel Fusion state
+├── tools.py                 # Tool implementations + unit/report state
 ├── mephisto_dashboard.html  # Tactical terminal dashboard (standalone)
 ├── *.txt                    # Doctrine source documents
 ├── vector_db.json           # Persisted text chunks (auto-generated)
 ├── vector_db.faiss          # Persisted FAISS index (auto-generated)
+├── state.json               # Persisted units + intel reports (auto-generated)
 └── .gitignore
 ```
 
