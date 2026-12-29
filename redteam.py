@@ -198,6 +198,21 @@ def _():
     assert 'unit_1' not in ids and len(ids) == len(set(ids)), ids
 
 
+@attack('S23', 'server refuses to start when MEPHISTO_PASSWORD is missing or blank')
+def _():
+    # _require_password must raise SystemExit for missing/blank values
+    for val in ['', '   ']:
+        assert refuses_to_start(server._require_password, val), \
+            f'blank password {val!r} did not raise SystemExit'
+    # and must accept a real password
+    assert server._require_password('secret') == 'secret'
+    # the check must appear in source before build_db() is called
+    with open(server.__file__, encoding='utf-8') as f:
+        source = f.read()
+    assert source.index('_password_env = _require_password') < source.index('    build_db()'), \
+        'password check must come before build_db()'
+
+
 @attack('S22', 'build_db skips requirements.txt and survives non-UTF-8 bytes')
 def _():
     import faiss as _faiss

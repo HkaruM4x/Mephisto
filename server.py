@@ -118,6 +118,19 @@ def build_db():
     print(f'Database saved — {len(chunks_list)} chunks total.')
 
 
+# S23: refuse to start if the password is missing or blank
+def _require_password(val: str) -> str:
+    """Exit with a clear message if the password is missing or blank."""
+    if not val.strip():
+        raise SystemExit(
+            'ERROR: MEPHISTO_PASSWORD is not set or is blank. '
+            'Set it before starting the server, e.g.:\n'
+            '  export MEPHISTO_PASSWORD=<your-password>'
+        )
+    return val
+
+_password_env = _require_password(os.environ.get('MEPHISTO_PASSWORD', ''))
+
 # ── DB init (must run before importing agent, which triggers tools.load_db) ───
 
 if not os.path.exists(DB_FILE) or not os.path.exists(FAISS_FILE):
@@ -136,7 +149,7 @@ verify_ollama([LANGUAGE_MODEL, EMBEDDING_MODEL])  # S14: refuse an old Ollama or
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 64 * 1024  # S6: reject requests over 64 KB
 
-PASSWORD = os.environ["MEPHISTO_PASSWORD"]
+PASSWORD = _password_env
 
 # S6: only one LLM request at a time
 LLM_LOCK = threading.Lock()
