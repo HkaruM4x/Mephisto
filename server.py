@@ -187,9 +187,14 @@ def write_audit(response):
 @app.before_request
 def require_login():
     auth = request.authorization
-    if auth and secrets.compare_digest((auth.password or "").encode(), PASSWORD.encode()):
-        return              # let them in
-    return "Login required", 401, {"WWW-Authenticate": 'Basic realm="Mephisto"'}
+    if not (auth and secrets.compare_digest((auth.password or "").encode(), PASSWORD.encode())):
+        return "Login required", 401, {"WWW-Authenticate": 'Basic realm="Mephisto"'}
+    # S24: block cross-site POST requests — allow only same-host or no Origin
+    if request.method == 'POST':
+        from urllib.parse import urlparse
+        origin = request.headers.get('Origin')
+        if origin and urlparse(origin).netloc != request.host:
+            return jsonify({'error': 'cross-site request blocked'}), 403
 
 import psutil, time, socket
 START_TIME = time.time()

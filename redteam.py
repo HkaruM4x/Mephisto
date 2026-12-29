@@ -198,6 +198,26 @@ def _():
     assert 'unit_1' not in ids and len(ids) == len(set(ids)), ids
 
 
+@attack('S24', 'cross-site POSTs are blocked, same-host and no-Origin are allowed')
+def _():
+    def xpost(path, origin=None):
+        headers = {'Origin': origin} if origin else {}
+        return client.post(path, json={}, auth=LOGIN, headers=headers)
+
+    own = 'http://localhost'          # Flask test client default host
+    foreign = 'http://evil.example.com'
+
+    for path in ['/intel/clear', f'/orbat/delete/{tools.ORDER_OF_BATTLE[0]["id"]}']:
+        # foreign Origin → 403
+        assert xpost(path, foreign).status_code == 403, f'foreign origin not blocked on {path}'
+        # same-host Origin → not 403
+        r = xpost(path, own)
+        assert r.status_code != 403, f'same-host origin wrongly blocked on {path}'
+        # no Origin header → not 403
+        r = xpost(path)
+        assert r.status_code != 403, f'missing origin wrongly blocked on {path}'
+
+
 @attack('S23', 'server refuses to start when MEPHISTO_PASSWORD is missing or blank')
 def _():
     # _require_password must raise SystemExit for missing/blank values
